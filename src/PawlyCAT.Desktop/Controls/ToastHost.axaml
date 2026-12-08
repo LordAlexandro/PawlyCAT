@@ -1,0 +1,201 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:services="using:PawlyCAT.Desktop.Services"
+             mc:Ignorable="d"
+             x:Class="PawlyCAT.Desktop.Controls.ToastHost"
+             x:Name="RootToastHost"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Bottom"
+             Margin="16,0,16,18"
+             ZIndex="90">
+    <UserControl.Styles>
+        <Style Selector="Border.pawly-toast">
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="MinWidth" Value="280" />
+            <Setter Property="MaxWidth" Value="520" />
+            <Setter Property="Background" Value="{DynamicResource PawlyInfoSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlyInfoBorderBrush}" />
+            <Setter Property="BoxShadow" Value="0 4 14 -2 #1C000000" />
+            <Style.Animations>
+                <Animation Duration="0:0:0.18" Easing="CubicEaseOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="6" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="TranslateTransform.Y" Value="0" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+
+        <Style Selector="Border.pawly-toast.closing">
+            <Style.Animations>
+                <Animation Duration="0:0:0.15" Easing="CubicEaseOut" FillMode="Forward">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="Opacity" Value="1" />
+                        <Setter Property="TranslateTransform.Y" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="Opacity" Value="0" />
+                        <Setter Property="TranslateTransform.Y" Value="4" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+
+        <Style Selector="Border.pawly-toast.success">
+            <Setter Property="Background" Value="{DynamicResource PawlySuccessSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlySuccessBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.pawly-toast.error">
+            <Setter Property="Background" Value="{DynamicResource PawlyDangerSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlyDangerBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.pawly-toast.warning">
+            <Setter Property="Background" Value="{DynamicResource PawlyWarningSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlyWarningBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.pawly-toast.info">
+            <Setter Property="Background" Value="{DynamicResource PawlyInfoSoftBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlyInfoBorderBrush}" />
+        </Style>
+
+        <Style Selector="Border.pawly-toast PathIcon.pawly-toast-icon">
+            <Setter Property="Foreground" Value="{DynamicResource PawlyInfoBrush}" />
+        </Style>
+        <Style Selector="Border.pawly-toast.success PathIcon.pawly-toast-icon">
+            <Setter Property="Foreground" Value="{DynamicResource PawlySuccessBrush}" />
+        </Style>
+        <Style Selector="Border.pawly-toast.error PathIcon.pawly-toast-icon">
+            <Setter Property="Foreground" Value="{DynamicResource PawlyDangerBrush}" />
+        </Style>
+        <Style Selector="Border.pawly-toast.warning PathIcon.pawly-toast-icon">
+            <Setter Property="Foreground" Value="{DynamicResource PawlyWarningBrush}" />
+        </Style>
+
+        <Style Selector="Border.pawly-toast TextBlock.pawly-toast-text">
+            <Setter Property="Foreground" Value="{DynamicResource PawlyInfoBrush}" />
+        </Style>
+        <Style Selector="Border.pawly-toast.success TextBlock.pawly-toast-text">
+            <Setter Property="Foreground" Value="{DynamicResource PawlySuccessBrush}" />
+        </Style>
+        <Style Selector="Border.pawly-toast.error TextBlock.pawly-toast-text">
+            <Setter Property="Foreground" Value="{DynamicResource PawlyDangerBrush}" />
+        </Style>
+        <Style Selector="Border.pawly-toast.warning TextBlock.pawly-toast-text">
+            <Setter Property="Foreground" Value="{DynamicResource PawlyWarningBrush}" />
+        </Style>
+
+        <Style Selector="Border.pawly-toast Border.pawly-toast-progress">
+            <Setter Property="Background" Value="{DynamicResource PawlyInfoBrush}" />
+        </Style>
+        <Style Selector="Border.pawly-toast.success Border.pawly-toast-progress">
+            <Setter Property="Background" Value="{DynamicResource PawlySuccessBrush}" />
+        </Style>
+        <Style Selector="Border.pawly-toast.error Border.pawly-toast-progress">
+            <Setter Property="Background" Value="{DynamicResource PawlyDangerBrush}" />
+        </Style>
+        <Style Selector="Border.pawly-toast.warning Border.pawly-toast-progress">
+            <Setter Property="Background" Value="{DynamicResource PawlyWarningBrush}" />
+        </Style>
+    </UserControl.Styles>
+
+    <ItemsControl ItemsSource="{Binding #RootToastHost.Toasts}">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <StackPanel Spacing="8" HorizontalAlignment="Center" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="services:ToastItemViewModel">
+                <Border Classes="pawly-toast"
+                        Classes.success="{Binding IsSuccess}"
+                        Classes.error="{Binding IsError}"
+                        Classes.warning="{Binding IsWarning}"
+                        Classes.info="{Binding IsInfo}"
+                        Classes.closing="{Binding IsClosing}"
+                        IsHitTestVisible="{Binding !IsClosing}"
+                        PointerEntered="OnToastPointerEntered">
+                    <Border.RenderTransform>
+                        <TranslateTransform />
+                    </Border.RenderTransform>
+                    <Grid RowDefinitions="*,Auto">
+                        <Grid Grid.Row="0"
+                              ColumnDefinitions="Auto,*,Auto"
+                              ColumnSpacing="8"
+                              Margin="11,8,8,7">
+                            <PathIcon Grid.Column="0"
+                                      Classes="pawly-toast-icon"
+                                      Width="13"
+                                      Height="13"
+                                      VerticalAlignment="Center"
+                                      IsVisible="{Binding IsSuccess}"
+                                      Data="{DynamicResource PawlyIconCheck}" />
+                            <PathIcon Grid.Column="0"
+                                      Classes="pawly-toast-icon"
+                                      Width="13"
+                                      Height="13"
+                                      VerticalAlignment="Center"
+                                      IsVisible="{Binding IsError}"
+                                      Data="{DynamicResource PawlyIconClose}" />
+                            <PathIcon Grid.Column="0"
+                                      Classes="pawly-toast-icon"
+                                      Width="13"
+                                      Height="13"
+                                      VerticalAlignment="Center"
+                                      IsVisible="{Binding IsWarning}"
+                                      Data="{DynamicResource PawlyIconWarning}" />
+                            <PathIcon Grid.Column="0"
+                                      Classes="pawly-toast-icon"
+                                      Width="13"
+                                      Height="13"
+                                      VerticalAlignment="Center"
+                                      IsVisible="{Binding IsInfo}"
+                                      Data="{DynamicResource PawlyIconInfo}" />
+
+                            <TextBlock Grid.Column="1"
+                                       Classes="pawly-toast-text"
+                                       Text="{Binding Message}"
+                                       FontSize="12.5"
+                                       FontWeight="Medium"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+
+                            <Button Grid.Column="2"
+                                    Classes="pawly-ghost"
+                                    CornerRadius="2"
+                                    Padding="6,3"
+                                    FontSize="11.5"
+                                    VerticalAlignment="Center"
+                                    Command="{Binding DismissCommand}"
+                                    Content="{DynamicResource Loc.Common.Close}" />
+                        </Grid>
+
+                        <Border Grid.Row="1"
+                                Height="2"
+                                HorizontalAlignment="Stretch"
+                                ClipToBounds="True"
+                                IsVisible="{Binding !IsAutoDismissCancelled}">
+                            <Border Classes="pawly-toast-progress"
+                                    Height="2"
+                                    HorizontalAlignment="Stretch"
+                                    RenderTransformOrigin="0,0.5">
+                                <Border.RenderTransform>
+                                    <ScaleTransform ScaleX="{Binding ProgressRatio}" ScaleY="1" />
+                                </Border.RenderTransform>
+                            </Border>
+                        </Border>
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

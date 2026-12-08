@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:controls="using:PawlyCAT.Desktop.Controls"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             mc:Ignorable="d"
+             d:DesignWidth="330"
+             d:DesignHeight="620"
+             x:Class="PawlyCAT.Desktop.Views.TmMatchesToolView"
+             x:DataType="vm:TmMatchesDockableViewModel">
+    <Border Background="{DynamicResource PawlyWindowBackground}" Padding="10">
+        <Grid RowDefinitions="Auto,*" RowSpacing="8">
+            <StackPanel Spacing="4" Margin="2,0"
+                        IsVisible="{Binding Workspace.TmMatches.HasMatches}">
+                <TextBlock Text="{Binding Workspace.TmMatches.MatchSummary}" FontSize="11.5" FontWeight="SemiBold"
+                           TextWrapping="Wrap" Foreground="{DynamicResource PawlyTextSecondary}"
+                           ToolTip.Tip="{DynamicResource Loc.TmPanel.ShortcutHint}" />
+                <TextBlock Text="{Binding Workspace.TmMatches.CurrentSourceText}"
+                           MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                           FontSize="12" Foreground="{DynamicResource PawlyTextPrimary}"
+                           ToolTip.Tip="{Binding Workspace.TmMatches.CurrentSourceText}" />
+                <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource PawlyTextMuted}">
+                    <Run Text="{DynamicResource Loc.TmPanel.DiffRemoved}" />
+                    <Run Text="   " />
+                    <Run Text="{DynamicResource Loc.TmPanel.DiffAdded}" />
+                </TextBlock>
+            </StackPanel>
+
+        <Grid Grid.Row="1">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10"
+                        Margin="12"
+                        IsVisible="{Binding Workspace.TmMatches.ShowNoMountedTmHint}">
+                <TextBlock Text="{DynamicResource Loc.TmPanel.NoMountedTitle}" FontSize="13.5" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" Foreground="{DynamicResource PawlyTextPrimary}" />
+                <TextBlock Text="{DynamicResource Loc.TmPanel.NoMountedHint}" FontSize="12"
+                           TextWrapping="Wrap" TextAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                <Button Classes="pawly-primary" HorizontalAlignment="Center"
+                        Command="{Binding Workspace.TmMatches.OpenProjectSettingsCommand}"
+                        ToolTip.Tip="{DynamicResource Loc.TmPanel.OpenSettingsTooltip}"
+                        Content="{DynamicResource Loc.TmPanel.OpenSettings}" />
+            </StackPanel>
+
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="9"
+                        IsVisible="{Binding Workspace.TmMatches.ShowNoSegmentState}">
+                <PathIcon Width="28" Height="28" HorizontalAlignment="Center"
+                          Foreground="{DynamicResource PawlyTextMuted}"
+                          Data="{DynamicResource PawlyIconSearch}" />
+                <TextBlock Text="{DynamicResource Loc.TmPanel.NoSegmentHint}" FontSize="13" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextSecondary}" />
+            </StackPanel>
+
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="9"
+                        IsVisible="{Binding Workspace.TmMatches.IsSearching}">
+                <ProgressBar IsIndeterminate="True" Width="150" />
+                <TextBlock Text="{DynamicResource Loc.TmPanel.Searching}" FontSize="12" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextSecondary}" />
+            </StackPanel>
+
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="9"
+                        IsVisible="{Binding Workspace.TmMatches.ShowEmptyState}">
+                <TextBlock Text="{DynamicResource Loc.TmPanel.EmptyTitle}" FontSize="13" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                <TextBlock Text="{DynamicResource Loc.TmPanel.EmptyHint}" FontSize="11.5" HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextMuted}" />
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding Workspace.TmMatches.HasMatches}">
+                <ItemsControl ItemsSource="{Binding Workspace.TmMatches.Matches}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TmMatchViewModel">
+                            <Border Classes="pawly-tm-match"
+                                    Padding="10,8"
+                                    ToolTip.Tip="{DynamicResource Loc.TmPanel.CardTooltip}"
+                                    DoubleTapped="OnMatchDoubleTapped">
+                                <StackPanel Spacing="6">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                        <Border Classes="pawly-tm-percent"
+                                                VerticalAlignment="Center"
+                                                Classes.exact="{Binding IsExact}"
+                                                Classes.near-exact="{Binding IsNearExact}"
+                                                Classes.fuzzy="{Binding IsFuzzy}">
+                                            <TextBlock Text="{Binding MatchPercentText}" FontSize="12" FontWeight="Bold"
+                                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                                        </Border>
+                                        <Border Grid.Column="1" Classes="pawly-pill" Padding="6,1"
+                                                HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                ToolTip.Tip="{Binding LibraryNameDisplay}">
+                                            <TextBlock Text="{Binding LibraryNameDisplay}" FontSize="11.5"
+                                                       FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource PawlyAccentBrush}" />
+                                        </Border>
+                                        <Button Grid.Column="2" Classes="pawly-primary"
+                                                Padding="8,3" MinHeight="0" FontSize="11.5" VerticalAlignment="Center"
+                                                Command="{Binding ApplyCommand}" CommandParameter="{Binding}"
+                                                Content="{DynamicResource Loc.TmPanel.ApplyButton}"
+                                                ToolTip.Tip="{DynamicResource Loc.TmPanel.ApplyButtonTooltip}" />
+                                    </Grid>
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding MetadataDisplay}" FontSize="11"
+                                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding MetadataDisplay}"
+                                                   Foreground="{DynamicResource PawlyTextMuted}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding UsageCountDisplay}" FontSize="11"
+                                                   Foreground="{DynamicResource PawlyTextMuted}" />
+                                    </Grid>
+                                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                                            CornerRadius="{DynamicResource PawlyControlRadius}" Padding="8,6">
+                                        <controls:TmSourceDiff MemoryText="{Binding DisplaySourceText}"
+                                                               CurrentText="{Binding CurrentSourceText}"
+                                                               TextWrapping="Wrap" FontSize="12.5" LineHeight="19"
+                                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding DisplayTargetText}" TextWrapping="Wrap" FontSize="13"
+                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+    </Border>
+</UserControl>

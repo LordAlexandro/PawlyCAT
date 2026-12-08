@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PawlyCAT.Desktop.Controls"
+             x:Class="PawlyCAT.Desktop.Controls.LanguageBadge"
+             x:Name="Root">
+    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Panel Width="15" Height="15" VerticalAlignment="Center">
+            <Image Source="{Binding #Root.FlagIcon}"
+                   Width="15"
+                   Height="15"
+                   Stretch="Uniform"
+                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                   IsVisible="{Binding #Root.ShowFlag}" />
+            <PathIcon Width="14"
+                      Height="14"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center"
+                      Foreground="{DynamicResource PawlyTextMuted}"
+                      IsVisible="{Binding #Root.ShowGlobe}"
+                      Data="{DynamicResource PawlyIconGlobe}" />
+        </Panel>
+        <TextBlock Text="{Binding #Root.LabelText}"
+                   IsVisible="{Binding #Root.ShowText}"
+                   FontSize="{Binding #Root.LabelFontSize}"
+                   FontWeight="{Binding #Root.LabelFontWeight}"
+                   Foreground="{Binding #Root.LabelForeground}"
+                   VerticalAlignment="Center" />
+    </StackPanel>
+</UserControl>

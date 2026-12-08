@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationIcon>..\PawlyCAT.Desktop\Assets\Brand\pawlycat-app-logo.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PawlyCAT.LibraryConverter\PawlyCAT.LibraryConverter.csproj" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.12" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.12" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
+    <AvaloniaResource Include="..\PawlyCAT.Desktop\Assets\Brand\pawlycat-app-logo.ico" Link="Assets\pawlycat-app-logo.ico" />
+    <AvaloniaResource Include="..\PawlyCAT.Desktop\Assets\Brand\pawlycat-wordmark-hd*.png" Link="Assets\%(Filename)%(Extension)" />
+    <AvaloniaResource Include="..\PawlyCAT.Desktop\Styles\ThemeColors.axaml" Link="Styles\ThemeColors.axaml" />
+    <AvaloniaResource Include="..\PawlyCAT.Desktop\Styles\ThemeIcons.axaml" Link="Styles\ThemeIcons.axaml" />
+    <EmbeddedResource Include="Assets\Locales\*.json" />
+  </ItemGroup>
+  <Target Name="ExcludeConverterCliRuntimeConfiguration" BeforeTargets="_ComputeFilesToBundle" Condition="'$(PublishSingleFile)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(ResolvedFileToPublish.RelativePath)' == 'pawlycat-tm-tb.runtimeconfig.json'" />
+    </ItemGroup>
+  </Target>
+</Project>

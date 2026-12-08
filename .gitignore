@@ -1,0 +1,40 @@
+# .NET / Visual Studio / Rider
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.nupkg
+*.snupkg
+TestResults/
+publish/
+releases/
+/website/dist/
+
+# SQLite local databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# CodeGraph
+.codegraph/
+
+# OS
+.DS_Store
+Thumbs.db
+
+/docs/
+/AGENTS.md
+/website/
+/deploy/
+/src/PawlyCAT.Cloud/
+/.openteams/
+/.stfolder/
+/artifacts/
+/deploy/cloud/*.env

@@ -1,0 +1,1170 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:dockctrl="using:Dock.Avalonia.Controls"
+        xmlns:dockpsp="using:Dock.Controls.ProportionalStackPanel"
+        xmlns:dockset="using:Dock.Settings"
+        xmlns:pawly="using:PawlyCAT.Desktop.Controls">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <!-- Dock 紧凑尺寸与圆角覆写（全区严格等高 30px TabStrip + 26px Tab） -->
+            <x:Double x:Key="DockFontSizeNormal">11.5</x:Double>
+            <x:Double x:Key="DockHeaderHeight">30</x:Double>
+            <x:Double x:Key="DockTabHeight">26</x:Double>
+            <x:Double x:Key="DockTabItemMinHeight">26</x:Double>
+            <x:Double x:Key="DockDocumentTabItemMinHeight">26</x:Double>
+            <x:Double x:Key="DockToolTabItemMinHeight">26</x:Double>
+            <x:Double x:Key="DockDocumentTabStripMinHeight">30</x:Double>
+            <x:Double x:Key="DockCloseButtonSize">10</x:Double>
+            <x:Double x:Key="DockIconSizeSmall">11</x:Double>
+            <x:Double x:Key="DockIconSizeNormal">12</x:Double>
+            <x:Double x:Key="DockDocumentTabStripSeparatorSize">0</x:Double>
+            <Thickness x:Key="DockDocumentTabStripHorizontalScrollViewerMargin">6,4,6,0</Thickness>
+            <Thickness x:Key="DockDocumentTabStripHorizontalScrollViewerPadding">0</Thickness>
+            <Thickness x:Key="DockDocumentTabItemPadding">10,0,8,0</Thickness>
+            <Thickness x:Key="DockToolTabItemPadding">10,0,8,0</Thickness>
+            <Thickness x:Key="DockToolTabItemSelectedPadding">10,0,8,0</Thickness>
+            <CornerRadius x:Key="DockDocumentTabItemCornerRadius">6,6,0,0</CornerRadius>
+            <Thickness x:Key="DockDocumentContentBorderThickness">0</Thickness>
+            <x:Double x:Key="DockToolChromeDividerThickness">0</x:Double>
+
+            <!-- Dock 右键菜单与拖拽提示字符串由 LocalizationService 从 Assets/Locales/*.json (Loc.Dock.*) 实时注入 Application.Resources，实现多语热切换 -->
+
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <!-- Pi Minimalist 浅色 Dock 画刷 -->
+                    <SolidColorBrush x:Key="DockThemeBackgroundBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockThemeControlBackgroundBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockThemeForegroundBrush">#0A0A0A</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockThemeBorderLowBrush">#E5E5E5</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockThemeAccentBrush">#171717</SolidColorBrush>
+
+                    <!-- 工作区与面板实底表面 -->
+                    <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSurfaceSidebarBrush">#F7F8FA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSurfaceEditorBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSurfacePanelBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSurfaceHeaderBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush">#FFFFFF</SolidColorBrush>
+
+                    <!-- 独立浮窗 Chrome -->
+                    <SolidColorBrush x:Key="DockWindowChromeBackgroundBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockWindowChromeBorderBrush">#D4D4D8</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockWindowChromeTitleBarBackgroundBrush">#F7F8FA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockWindowChromeForegroundBrush">#0A0A0A</SolidColorBrush>
+
+                    <!-- 边框与细分隔线 -->
+                    <SolidColorBrush x:Key="DockBorderSubtleBrush">#E5E5E5</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockBorderStrongBrush">#D4D4D8</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSeparatorBrush">#E5E5E5</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockDocumentContentBorderBrush">#E5E5E5</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSplitterIdleBrush">#E5E5E5</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSplitterHoverBrush">#A3A3A3</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSplitterDragBrush">#171717</SolidColorBrush>
+
+                    <!-- 强调色与停靠指示器 -->
+                    <SolidColorBrush x:Key="DockApplicationAccentBrushLow">#2563EB</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockApplicationAccentBrushMed">#3B82F6</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockApplicationAccentBrushHigh">#1D4ED8</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockApplicationAccentBrushIndicator">#2563EB</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockApplicationAccentForegroundBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTargetIndicatorBrush">#2563EB</SolidColorBrush>
+
+                    <!-- TabStrip 与标签页高对比度配色 -->
+                    <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush">#F7F8FA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabBackgroundBrush">#00FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabHoverBackgroundBrush">#ECEEF2</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabActiveBackgroundBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabActiveIndicatorBrush">#171717</SolidColorBrush>
+
+                    <SolidColorBrush x:Key="DockTabForegroundBrush">#737373</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabSelectedForegroundBrush">#0A0A0A</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabActiveForegroundBrush">#0A0A0A</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockDocumentTabSelectedForegroundBrush">#0A0A0A</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockDocumentTabPointerOverForegroundBrush">#0A0A0A</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockDocumentTabCloseSelectedForegroundBrush">#525252</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockDocumentTabClosePointerOverForegroundBrush">#DC2626</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabCloseHoverBackgroundBrush">#FEF2F2</SolidColorBrush>
+
+                    <!-- ToolChrome 标题栏按钮与图标 -->
+                    <SolidColorBrush x:Key="DockToolChromeIconBrush">#525252</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockChromeButtonForegroundBrush">#525252</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockChromeButtonHoverBackgroundBrush">#ECEEF2</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockChromeButtonPressedBackgroundBrush">#E5E5E5</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockChromeButtonDangerHoverBrush">#FEF2F2</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockChromeGripBrush">#D4D4D8</SolidColorBrush>
+
+                    <!-- 浅色主题下使用深色箭头与浅色背景 -->
+                    <SolidColorBrush x:Key="DockTabScrollButtonBackgroundBrush">#F5F5F5</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonHoverBackgroundBrush">#E5E7EB</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonPressedBackgroundBrush">#D4D4D8</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonBorderBrush">#D4D4D8</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonForegroundBrush">#171717</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonDisabledBackgroundBrush">#FAFAFA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonDisabledBorderBrush">#E5E5E5</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonDisabledForegroundBrush">#A3A3A3</SolidColorBrush>
+                </ResourceDictionary>
+
+                <ResourceDictionary x:Key="Dark">
+                    <!-- Pi Minimalist 深色 Dock 画刷 -->
+                    <SolidColorBrush x:Key="DockThemeBackgroundBrush">#0A0A0A</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockThemeControlBackgroundBrush">#121212</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockThemeForegroundBrush">#FAFAFA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockThemeBorderLowBrush">#282828</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockThemeAccentBrush">#E5E5E5</SolidColorBrush>
+
+                    <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush">#0A0A0A</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSurfaceSidebarBrush">#141414</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSurfaceEditorBrush">#121212</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSurfacePanelBrush">#121212</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSurfaceHeaderBrush">#121212</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush">#121212</SolidColorBrush>
+
+                    <SolidColorBrush x:Key="DockWindowChromeBackgroundBrush">#0A0A0A</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockWindowChromeBorderBrush">#282828</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockWindowChromeTitleBarBackgroundBrush">#141414</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockWindowChromeForegroundBrush">#FAFAFA</SolidColorBrush>
+
+                    <SolidColorBrush x:Key="DockBorderSubtleBrush">#282828</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockBorderStrongBrush">#363636</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSeparatorBrush">#282828</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockDocumentContentBorderBrush">#282828</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSplitterIdleBrush">#282828</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSplitterHoverBrush">#525252</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockSplitterDragBrush">#E5E5E5</SolidColorBrush>
+
+                    <SolidColorBrush x:Key="DockApplicationAccentBrushLow">#3B82F6</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockApplicationAccentBrushMed">#60A5FA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockApplicationAccentBrushHigh">#2563EB</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockApplicationAccentBrushIndicator">#60A5FA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockApplicationAccentForegroundBrush">#FFFFFF</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTargetIndicatorBrush">#60A5FA</SolidColorBrush>
+
+                    <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush">#141414</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabBackgroundBrush">#00000000</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabHoverBackgroundBrush">#202020</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabActiveBackgroundBrush">#121212</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabActiveIndicatorBrush">#E5E5E5</SolidColorBrush>
+
+                    <SolidColorBrush x:Key="DockTabForegroundBrush">#8A8A8A</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabSelectedForegroundBrush">#FAFAFA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabActiveForegroundBrush">#FAFAFA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockDocumentTabSelectedForegroundBrush">#FAFAFA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockDocumentTabPointerOverForegroundBrush">#FAFAFA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockDocumentTabCloseSelectedForegroundBrush">#B3B3B3</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockDocumentTabClosePointerOverForegroundBrush">#F87171</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabCloseHoverBackgroundBrush">#2C1618</SolidColorBrush>
+
+                    <SolidColorBrush x:Key="DockToolChromeIconBrush">#B3B3B3</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockChromeButtonForegroundBrush">#B3B3B3</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockChromeButtonHoverBackgroundBrush">#262626</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockChromeButtonPressedBackgroundBrush">#333333</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockChromeButtonDangerHoverBrush">#2C1618</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockChromeGripBrush">#363636</SolidColorBrush>
+
+                    <!-- TabStrip 溢出滚动按钮 -->
+                    <SolidColorBrush x:Key="DockTabScrollButtonBackgroundBrush">#262626</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonHoverBackgroundBrush">#333333</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonPressedBackgroundBrush">#404040</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonBorderBrush">#363636</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonForegroundBrush">#FAFAFA</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonDisabledBackgroundBrush">#141414</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonDisabledBorderBrush">#282828</SolidColorBrush>
+                    <SolidColorBrush x:Key="DockTabScrollButtonDisabledForegroundBrush">#525252</SolidColorBrush>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- 独立紧凑实底 RepeatButton 主题，隔离 SemiTheme 默认透明/蓝色样式与 Dock 缺失 FluentTheme 资源 -->
+            <ControlTheme x:Key="DockTabStripScrollButtonTheme" TargetType="RepeatButton">
+                <Setter Property="Width" Value="16" />
+                <Setter Property="Height" Value="20" />
+                <Setter Property="MinWidth" Value="16" />
+                <Setter Property="MinHeight" Value="20" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="2,0" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Background" Value="{DynamicResource DockTabScrollButtonBackgroundBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource DockTabScrollButtonForegroundBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource DockTabScrollButtonBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Delay" Value="300" />
+                <Setter Property="Interval" Value="90" />
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border x:Name="PART_RootBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="{TemplateBinding CornerRadius}">
+                            <Border.Transitions>
+                                <Transitions>
+                                    <BrushTransition Property="Background" Duration="0:0:0.11" Easing="CubicEaseOut" />
+                                    <BrushTransition Property="BorderBrush" Duration="0:0:0.11" Easing="CubicEaseOut" />
+                                </Transitions>
+                            </Border.Transitions>
+                            <ContentPresenter x:Name="PART_ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              HorizontalContentAlignment="Center"
+                                              VerticalContentAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+                <Style Selector="^:pointerover">
+                    <Setter Property="Background" Value="{DynamicResource DockTabScrollButtonHoverBackgroundBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DockTabScrollButtonForegroundBrush}" />
+                </Style>
+                <Style Selector="^:pressed">
+                    <Setter Property="Background" Value="{DynamicResource DockTabScrollButtonPressedBackgroundBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DockTabScrollButtonForegroundBrush}" />
+                </Style>
+                <Style Selector="^:disabled">
+                    <Setter Property="Background" Value="{DynamicResource DockTabScrollButtonDisabledBackgroundBrush}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DockTabScrollButtonDisabledForegroundBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource DockTabScrollButtonDisabledBorderBrush}" />
+                    <Setter Property="Cursor" Value="Arrow" />
+                </Style>
+            </ControlTheme>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <!-- 显式实底背景与前景色覆写，确保 Dock 容器与浮窗绝不透明透底 -->
+    <Style Selector="dockctrl|DockControl">
+        <Setter Property="Background" Value="{DynamicResource PawlyWindowBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+
+    <Style Selector="dockctrl|DocumentControl">
+        <Setter Property="Background" Value="{DynamicResource PawlyWindowBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolControl">
+        <Setter Property="Background" Value="{DynamicResource PawlyWindowBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolDockControl">
+        <Setter Property="Background" Value="{DynamicResource PawlyWindowBackground}" />
+    </Style>
+
+    <Style Selector="dockctrl|DocumentDockControl">
+        <Setter Property="Background" Value="{DynamicResource PawlyWindowBackground}" />
+    </Style>
+
+    <Style Selector="dockctrl|ProportionalDockControl">
+        <Setter Property="Background" Value="{DynamicResource PawlyWindowBackground}" />
+    </Style>
+
+    <Style Selector="dockctrl|HostWindow">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DockWindowChromeBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="TransparencyLevelHint" Value="Transparent" />
+        <Setter Property="ExtendClientAreaToDecorationsHint" Value="True" />
+        <Setter Property="ExtendClientAreaChromeHints" Value="NoChrome" />
+        <Setter Property="ExtendClientAreaTitleBarHeightHint" Value="0" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="dockctrl:HostWindow">
+                <Panel Background="Transparent">
+                    <Border x:Name="PART_TransparencyFallback" IsHitTestVisible="False" />
+                    <Border x:Name="PART_ChromeRoot"
+                            Background="{DynamicResource DockWindowChromeBackgroundBrush}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}">
+                        <VisualLayerManager>
+                            <VisualLayerManager.ChromeOverlayLayer>
+                                <dockctrl:HostWindowTitleBar x:Name="PART_TitleBar"
+                                                             Height="0"
+                                                             IsVisible="False"
+                                                             IsHitTestVisible="False" />
+                            </VisualLayerManager.ChromeOverlayLayer>
+                            <ContentPresenter x:Name="PART_ContentPresenter"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                              Margin="0" />
+                        </VisualLayerManager>
+                    </Border>
+                </Panel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="dockctrl|HostWindow.pawly-dragging /template/ Border#PART_ChromeRoot">
+        <Setter Property="Opacity" Value="0.35" />
+    </Style>
+
+    <!-- 浮动 HostWindow 内标签栏空白区可作为窗口拖拽区域 -->
+    <Style Selector="dockctrl|HostWindow dockctrl|DocumentTabStrip /template/ Panel#PART_TrailingFill">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="dockset:DockProperties.IsDragArea" Value="True" />
+    </Style>
+
+    <Style Selector="dockctrl|HostWindow dockctrl|DocumentTabStrip /template/ Panel#PART_LeadingSpacer">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="dockset:DockProperties.IsDragArea" Value="True" />
+    </Style>
+
+    <Style Selector="dockctrl|HostWindow dockctrl|DocumentTabStrip /template/ Border#PART_BorderFill">
+        <Setter Property="dockset:DockProperties.IsDragArea" Value="True" />
+    </Style>
+
+    <Style Selector="dockctrl|HostWindow dockctrl|DocumentTabStrip:singleitem">
+        <Setter Property="dockset:DockProperties.IsDragArea" Value="True" />
+    </Style>
+
+    <Style Selector="dockctrl|HostWindow dockctrl|DocumentTabStrip:singleitem dockctrl|DocumentTabStripItem">
+        <Setter Property="dockset:DockProperties.IsDragEnabled" Value="False" />
+        <Setter Property="dockset:DockProperties.IsDragArea" Value="True" />
+    </Style>
+
+    <!-- TabStrip 实底栏 + 统一固定高度（移除标签栏与内容区之间的分割线，仅保留视口间的 ProportionalStackPanelSplitter） -->
+    <Style Selector="dockctrl|DocumentTabStrip">
+        <Setter Property="Height" Value="30" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="MaxHeight" Value="30" />
+        <Setter Property="Background" Value="{DynamicResource DockDocumentTabStripBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="dockctrl|DocumentTabStrip:active">
+        <Setter Property="Background" Value="{DynamicResource DockDocumentTabStripBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="dockctrl|DocumentTabStrip:not(:active)">
+        <Setter Property="Background" Value="{DynamicResource DockDocumentTabStripBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="dockctrl|DocumentControl /template/ Panel#PART_DocumentSeperatorHost">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="Height" Value="0" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolTabStrip">
+        <Setter Property="Background" Value="{DynamicResource DockDocumentTabStripBackgroundBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <!-- 覆写 Dock 11.3.12.1 TabStrip ScrollViewer 模板：
+         1) 解决 DockFluentTheme 内置 RepeatButton Path.Fill 引用缺失 FluentTheme 资源导致箭头不可见的问题；
+         2) 溢出时左右（或上下）箭头始终同时可见，无溢出时全部隐藏；
+         3) 可滚动方向按主题显示深色或白色箭头，到边界时显示灰色箭头。 -->
+    <Style Selector="dockctrl|DocumentTabStrip /template/ ScrollViewer#PART_ScrollViewer, dockctrl|ToolTabStrip /template/ ScrollViewer#PART_ScrollViewer">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="ScrollViewer" x:CompileBindings="False">
+                <Grid ColumnDefinitions="Auto,*,Auto"
+                      RowDefinitions="Auto,*,Auto"
+                      Background="{DynamicResource DockDocumentTabStripBackgroundBrush}">
+                    <RepeatButton x:Name="PART_ScrollLeftButton"
+                                  Grid.Column="0"
+                                  Grid.Row="1"
+                                  Theme="{StaticResource DockTabStripScrollButtonTheme}"
+                                  Command="{x:Static pawly:DockTabStripScrollCommand.Left}"
+                                  CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
+                        <RepeatButton.IsVisible>
+                            <MultiBinding Converter="{x:Static pawly:DockTabStripOverflowConverter.Instance}"
+                                          ConverterParameter="Horizontal">
+                                <Binding Path="Extent" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Viewport" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Bounds" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="HorizontalScrollBarVisibility" RelativeSource="{RelativeSource TemplatedParent}" />
+                            </MultiBinding>
+                        </RepeatButton.IsVisible>
+                        <RepeatButton.IsEnabled>
+                            <MultiBinding Converter="{x:Static pawly:DockTabStripCanScrollConverter.Instance}"
+                                          ConverterParameter="Left">
+                                <Binding Path="Offset" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Extent" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Viewport" RelativeSource="{RelativeSource TemplatedParent}" />
+                            </MultiBinding>
+                        </RepeatButton.IsEnabled>
+                        <PathIcon x:Name="PART_LeftArrowGlyph"
+                                  Width="12"
+                                  Height="12"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RepeatButton}}"
+                                  Data="{DynamicResource PawlyIconDockLeft}" />
+                    </RepeatButton>
+
+                    <RepeatButton x:Name="PART_ScrollRightButton"
+                                  Grid.Column="2"
+                                  Grid.Row="1"
+                                  Theme="{StaticResource DockTabStripScrollButtonTheme}"
+                                  Command="{x:Static pawly:DockTabStripScrollCommand.Right}"
+                                  CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
+                        <RepeatButton.IsVisible>
+                            <MultiBinding Converter="{x:Static pawly:DockTabStripOverflowConverter.Instance}"
+                                          ConverterParameter="Horizontal">
+                                <Binding Path="Extent" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Viewport" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Bounds" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="HorizontalScrollBarVisibility" RelativeSource="{RelativeSource TemplatedParent}" />
+                            </MultiBinding>
+                        </RepeatButton.IsVisible>
+                        <RepeatButton.IsEnabled>
+                            <MultiBinding Converter="{x:Static pawly:DockTabStripCanScrollConverter.Instance}"
+                                          ConverterParameter="Right">
+                                <Binding Path="Offset" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Extent" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Viewport" RelativeSource="{RelativeSource TemplatedParent}" />
+                            </MultiBinding>
+                        </RepeatButton.IsEnabled>
+                        <PathIcon x:Name="PART_RightArrowGlyph"
+                                  Width="12"
+                                  Height="12"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RepeatButton}}"
+                                  Data="{DynamicResource PawlyIconDockRight}" />
+                    </RepeatButton>
+
+                    <RepeatButton x:Name="PART_ScrollUpButton"
+                                  Grid.Column="1"
+                                  Grid.Row="0"
+                                  Theme="{StaticResource DockTabStripScrollButtonTheme}"
+                                  Command="{x:Static pawly:DockTabStripScrollCommand.Up}"
+                                  CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
+                        <RepeatButton.IsVisible>
+                            <MultiBinding Converter="{x:Static pawly:DockTabStripOverflowConverter.Instance}"
+                                          ConverterParameter="Vertical">
+                                <Binding Path="Extent" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Viewport" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Bounds" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="VerticalScrollBarVisibility" RelativeSource="{RelativeSource TemplatedParent}" />
+                            </MultiBinding>
+                        </RepeatButton.IsVisible>
+                        <RepeatButton.IsEnabled>
+                            <MultiBinding Converter="{x:Static pawly:DockTabStripCanScrollConverter.Instance}"
+                                          ConverterParameter="Up">
+                                <Binding Path="Offset" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Extent" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Viewport" RelativeSource="{RelativeSource TemplatedParent}" />
+                            </MultiBinding>
+                        </RepeatButton.IsEnabled>
+                        <PathIcon x:Name="PART_UpArrowGlyph"
+                                  Width="12"
+                                  Height="12"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RepeatButton}}"
+                                  Data="{DynamicResource PawlyIconDockUp}" />
+                    </RepeatButton>
+
+                    <RepeatButton x:Name="PART_ScrollDownButton"
+                                  Grid.Column="1"
+                                  Grid.Row="2"
+                                  Theme="{StaticResource DockTabStripScrollButtonTheme}"
+                                  Command="{x:Static pawly:DockTabStripScrollCommand.Down}"
+                                  CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}">
+                        <RepeatButton.IsVisible>
+                            <MultiBinding Converter="{x:Static pawly:DockTabStripOverflowConverter.Instance}"
+                                          ConverterParameter="Vertical">
+                                <Binding Path="Extent" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Viewport" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Bounds" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="VerticalScrollBarVisibility" RelativeSource="{RelativeSource TemplatedParent}" />
+                            </MultiBinding>
+                        </RepeatButton.IsVisible>
+                        <RepeatButton.IsEnabled>
+                            <MultiBinding Converter="{x:Static pawly:DockTabStripCanScrollConverter.Instance}"
+                                          ConverterParameter="Down">
+                                <Binding Path="Offset" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Extent" RelativeSource="{RelativeSource TemplatedParent}" />
+                                <Binding Path="Viewport" RelativeSource="{RelativeSource TemplatedParent}" />
+                            </MultiBinding>
+                        </RepeatButton.IsEnabled>
+                        <PathIcon x:Name="PART_DownArrowGlyph"
+                                  Width="12"
+                                  Height="12"
+                                  HorizontalAlignment="Center"
+                                  VerticalAlignment="Center"
+                                  Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RepeatButton}}"
+                                  Data="{DynamicResource PawlyIconDockDown}" />
+                    </RepeatButton>
+
+                    <ScrollContentPresenter x:Name="PART_ContentPresenter"
+                                            Grid.Column="1"
+                                            Grid.Row="1"
+                                            ClipToBounds="True"
+                                            Margin="{TemplateBinding Padding}"
+                                            HorizontalSnapPointsType="{TemplateBinding HorizontalSnapPointsType}"
+                                            VerticalSnapPointsType="{TemplateBinding VerticalSnapPointsType}"
+                                            HorizontalSnapPointsAlignment="{TemplateBinding HorizontalSnapPointsAlignment}"
+                                            VerticalSnapPointsAlignment="{TemplateBinding VerticalSnapPointsAlignment}"
+                                            ScrollViewer.IsScrollInertiaEnabled="{TemplateBinding IsScrollInertiaEnabled}"
+                                            Content="{TemplateBinding Content}"
+                                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- DocumentTabStripItem 严格固定 26px 高度、垂直居中文字，不受是否有关闭按钮影响，并增加 110ms 微动效 -->
+    <Style Selector="dockctrl|DocumentTabStripItem">
+        <Setter Property="Background" Value="{DynamicResource DockTabBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DockTabForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Height" Value="26" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="MaxHeight" Value="26" />
+        <Setter Property="Padding" Value="10,0,8,0" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.11" Easing="CubicEaseOut" />
+                <BrushTransition Property="Foreground" Duration="0:0:0.11" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.11" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <!-- 覆写 SemiTheme Button 默认 MinHeight=32，防止关闭按钮撑高标签，保持 Pi Minimalist 零按压缩放 -->
+    <Style Selector="dockctrl|DocumentTabStripItem Button">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Height" Value="14" />
+        <Setter Property="MinWidth" Value="14" />
+        <Setter Property="MinHeight" Value="14" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Margin" Value="4,0,0,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.11" Easing="CubicEaseOut" />
+                <BrushTransition Property="Foreground" Duration="0:0:0.11" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="dockctrl|DocumentTabStripItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DockTabHoverBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DockDocumentTabPointerOverForegroundBrush}" />
+    </Style>
+
+    <Style Selector="dockctrl|DocumentTabStripItem:not(:active):selected">
+        <Setter Property="Background" Value="{DynamicResource DockTabActiveBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DockDocumentTabSelectedForegroundBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="dockctrl|DocumentTabStripItem:selected">
+        <Setter Property="Background" Value="{DynamicResource DockTabActiveBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DockTabActiveForegroundBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="dockctrl|DocumentTabStripItem:active:selected">
+        <Setter Property="Background" Value="{DynamicResource DockTabActiveBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DockTabActiveForegroundBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- ToolTabStripItem 高对比标签 -->
+    <Style Selector="dockctrl|ToolTabStripItem">
+        <Setter Property="Background" Value="{DynamicResource DockTabBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DockTabForegroundBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Padding" Value="9,3,7,3" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.11" Easing="CubicEaseOut" />
+                <BrushTransition Property="Foreground" Duration="0:0:0.11" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.11" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="dockctrl|ToolTabStripItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DockTabHoverBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DockDocumentTabPointerOverForegroundBrush}" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolTabStripItem:selected">
+        <Setter Property="Background" Value="{DynamicResource DockTabActiveBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DockTabActiveForegroundBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolTabStripItem:selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DockTabActiveBackgroundBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource DockTabActiveForegroundBrush}" />
+    </Style>
+
+    <!-- ToolChromeControl 标题栏与按钮（兜底隐藏固定针，移除内容侧分割线） -->
+    <Style Selector="dockctrl|ToolChromeControl">
+        <Setter Property="Background" Value="{DynamicResource DockSurfaceHeaderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolChromeControl /template/ Border#PART_Border">
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
+    <Style Selector="dockctrl|DockTarget">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="dockctrl:DockTarget">
+                <Grid x:Name="PART_IndicatorGrid"
+                      ColumnDefinitions="*,*"
+                      RowDefinitions="*,*">
+                    <Panel x:Name="PART_TopIndicator"
+                           Grid.Row="0"
+                           Grid.Column="0"
+                           Grid.ColumnSpan="2"
+                           dockset:DockProperties.IndicatorDockOperation="Top"
+                           Background="Transparent"
+                           Opacity="0"
+                           IsHitTestVisible="False">
+                        <Border Background="{DynamicResource DockTargetIndicatorBrush}"
+                                Opacity="0.24"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                        <Border BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                    </Panel>
+                    <Panel x:Name="PART_BottomIndicator"
+                           Grid.Row="1"
+                           Grid.Column="0"
+                           Grid.ColumnSpan="2"
+                           dockset:DockProperties.IndicatorDockOperation="Bottom"
+                           Background="Transparent"
+                           Opacity="0"
+                           IsHitTestVisible="False">
+                        <Border Background="{DynamicResource DockTargetIndicatorBrush}"
+                                Opacity="0.24"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                        <Border BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                    </Panel>
+                    <Panel x:Name="PART_LeftIndicator"
+                           Grid.Row="0"
+                           Grid.Column="0"
+                           Grid.RowSpan="2"
+                           dockset:DockProperties.IndicatorDockOperation="Left"
+                           Background="Transparent"
+                           Opacity="0"
+                           IsHitTestVisible="False">
+                        <Border Background="{DynamicResource DockTargetIndicatorBrush}"
+                                Opacity="0.24"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                        <Border BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                    </Panel>
+                    <Panel x:Name="PART_RightIndicator"
+                           Grid.Row="0"
+                           Grid.Column="1"
+                           Grid.RowSpan="2"
+                           dockset:DockProperties.IndicatorDockOperation="Right"
+                           Background="Transparent"
+                           Opacity="0"
+                           IsHitTestVisible="False">
+                        <Border Background="{DynamicResource DockTargetIndicatorBrush}"
+                                Opacity="0.24"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                        <Border BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                    </Panel>
+                    <!-- 仅高亮顶部 30px 标签栏行，避免遮盖整个面板内容区 -->
+                    <Panel x:Name="PART_CenterIndicator"
+                           Grid.Row="0"
+                           Grid.Column="0"
+                           Grid.RowSpan="1"
+                           Grid.ColumnSpan="2"
+                           VerticalAlignment="Top"
+                           Height="30"
+                           dockset:DockProperties.IndicatorDockOperation="Fill"
+                           Background="Transparent"
+                           Opacity="0"
+                           IsHitTestVisible="False">
+                        <Border Background="{DynamicResource DockTargetIndicatorBrush}"
+                                Opacity="0.24"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2,1" />
+                        <Border BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2,1" />
+                    </Panel>
+
+                    <Panel x:Name="PART_SelectorPanel"
+                           Grid.Row="0"
+                           Grid.Column="0"
+                           Grid.RowSpan="2"
+                           Grid.ColumnSpan="2">
+                        <Border Background="{DynamicResource PawlyCardBackground}"
+                                BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{DynamicResource PawlyCardRadius}"
+                                Padding="6"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center">
+                            <Grid x:Name="PART_SelectorGrid"
+                                  RowDefinitions="40,40,40"
+                                  ColumnDefinitions="40,40,40">
+                                <Border x:Name="PART_TopSelector"
+                                        Classes="dock-selector-btn"
+                                        dockset:DockProperties.IndicatorDockOperation="Top"
+                                        Grid.Row="0"
+                                        Grid.Column="1"
+                                        Width="40"
+                                        Height="40"
+                                        Background="Transparent"
+                                        BorderThickness="0">
+                                    <Border Classes="dock-selector-visual"
+                                            IsHitTestVisible="False"
+                                            Width="32"
+                                            Height="32"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource PawlyCardBackground}"
+                                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{DynamicResource PawlyControlRadius}">
+                                        <Border Width="16"
+                                                Height="16"
+                                                BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                                BorderThickness="1.5"
+                                                CornerRadius="2">
+                                            <Border Height="5"
+                                                    VerticalAlignment="Top"
+                                                    Margin="1.5"
+                                                    Background="{DynamicResource DockTargetIndicatorBrush}" />
+                                        </Border>
+                                    </Border>
+                                </Border>
+                                <Border x:Name="PART_BottomSelector"
+                                        Classes="dock-selector-btn"
+                                        dockset:DockProperties.IndicatorDockOperation="Bottom"
+                                        Grid.Row="2"
+                                        Grid.Column="1"
+                                        Width="40"
+                                        Height="40"
+                                        Background="Transparent"
+                                        BorderThickness="0">
+                                    <Border Classes="dock-selector-visual"
+                                            IsHitTestVisible="False"
+                                            Width="32"
+                                            Height="32"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource PawlyCardBackground}"
+                                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{DynamicResource PawlyControlRadius}">
+                                        <Border Width="16"
+                                                Height="16"
+                                                BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                                BorderThickness="1.5"
+                                                CornerRadius="2">
+                                            <Border Height="5"
+                                                    VerticalAlignment="Bottom"
+                                                    Margin="1.5"
+                                                    Background="{DynamicResource DockTargetIndicatorBrush}" />
+                                        </Border>
+                                    </Border>
+                                </Border>
+                                <Border x:Name="PART_LeftSelector"
+                                        Classes="dock-selector-btn"
+                                        dockset:DockProperties.IndicatorDockOperation="Left"
+                                        Grid.Row="1"
+                                        Grid.Column="0"
+                                        Width="40"
+                                        Height="40"
+                                        Background="Transparent"
+                                        BorderThickness="0">
+                                    <Border Classes="dock-selector-visual"
+                                            IsHitTestVisible="False"
+                                            Width="32"
+                                            Height="32"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource PawlyCardBackground}"
+                                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{DynamicResource PawlyControlRadius}">
+                                        <Border Width="16"
+                                                Height="16"
+                                                BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                                BorderThickness="1.5"
+                                                CornerRadius="2">
+                                            <Border Width="5"
+                                                    HorizontalAlignment="Left"
+                                                    Margin="1.5"
+                                                    Background="{DynamicResource DockTargetIndicatorBrush}" />
+                                        </Border>
+                                    </Border>
+                                </Border>
+                                <Border x:Name="PART_RightSelector"
+                                        Classes="dock-selector-btn"
+                                        dockset:DockProperties.IndicatorDockOperation="Right"
+                                        Grid.Row="1"
+                                        Grid.Column="2"
+                                        Width="40"
+                                        Height="40"
+                                        Background="Transparent"
+                                        BorderThickness="0">
+                                    <Border Classes="dock-selector-visual"
+                                            IsHitTestVisible="False"
+                                            Width="32"
+                                            Height="32"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource PawlyCardBackground}"
+                                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{DynamicResource PawlyControlRadius}">
+                                        <Border Width="16"
+                                                Height="16"
+                                                BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                                BorderThickness="1.5"
+                                                CornerRadius="2">
+                                            <Border Width="5"
+                                                    HorizontalAlignment="Right"
+                                                    Margin="1.5"
+                                                    Background="{DynamicResource DockTargetIndicatorBrush}" />
+                                        </Border>
+                                    </Border>
+                                </Border>
+                                <Border x:Name="PART_CenterSelector"
+                                        Classes="dock-selector-btn"
+                                        dockset:DockProperties.IndicatorDockOperation="Fill"
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        Width="40"
+                                        Height="40"
+                                        Background="Transparent"
+                                        BorderThickness="0">
+                                    <Border Classes="dock-selector-visual"
+                                            IsHitTestVisible="False"
+                                            Width="32"
+                                            Height="32"
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource PawlyCardBackground}"
+                                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{DynamicResource PawlyControlRadius}">
+                                        <Border Width="16"
+                                                Height="16"
+                                                BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                                BorderThickness="1.5"
+                                                CornerRadius="2">
+                                            <Border Height="4"
+                                                    VerticalAlignment="Top"
+                                                    Margin="1,1,4,0"
+                                                    Background="{DynamicResource DockTargetIndicatorBrush}" />
+                                        </Border>
+                                    </Border>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Panel>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="dockctrl|GlobalDockTarget">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="dockctrl:GlobalDockTarget">
+                <Grid x:Name="PART_IndicatorGrid"
+                      ColumnDefinitions="*,*"
+                      RowDefinitions="*,*">
+                    <Panel x:Name="PART_TopIndicator"
+                           Grid.Row="0"
+                           Grid.Column="0"
+                           Grid.ColumnSpan="2"
+                           dockset:DockProperties.IndicatorDockOperation="Top"
+                           Background="Transparent"
+                           Opacity="0"
+                           IsHitTestVisible="False">
+                        <Border Background="{DynamicResource DockTargetIndicatorBrush}"
+                                Opacity="0.24"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                        <Border BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                    </Panel>
+                    <Panel x:Name="PART_BottomIndicator"
+                           Grid.Row="1"
+                           Grid.Column="0"
+                           Grid.ColumnSpan="2"
+                           dockset:DockProperties.IndicatorDockOperation="Bottom"
+                           Background="Transparent"
+                           Opacity="0"
+                           IsHitTestVisible="False">
+                        <Border Background="{DynamicResource DockTargetIndicatorBrush}"
+                                Opacity="0.24"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                        <Border BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                    </Panel>
+                    <Panel x:Name="PART_LeftIndicator"
+                           Grid.Row="0"
+                           Grid.Column="0"
+                           Grid.RowSpan="2"
+                           dockset:DockProperties.IndicatorDockOperation="Left"
+                           Background="Transparent"
+                           Opacity="0"
+                           IsHitTestVisible="False">
+                        <Border Background="{DynamicResource DockTargetIndicatorBrush}"
+                                Opacity="0.24"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                        <Border BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                    </Panel>
+                    <Panel x:Name="PART_RightIndicator"
+                           Grid.Row="0"
+                           Grid.Column="1"
+                           Grid.RowSpan="2"
+                           dockset:DockProperties.IndicatorDockOperation="Right"
+                           Background="Transparent"
+                           Opacity="0"
+                           IsHitTestVisible="False">
+                        <Border Background="{DynamicResource DockTargetIndicatorBrush}"
+                                Opacity="0.24"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                        <Border BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="{DynamicResource PawlyControlRadius}"
+                                Margin="2" />
+                    </Panel>
+                    <Panel x:Name="PART_CenterIndicator"
+                           Grid.Row="0"
+                           Grid.Column="0"
+                           Grid.RowSpan="1"
+                           Grid.ColumnSpan="2"
+                           VerticalAlignment="Top"
+                           Height="30"
+                           dockset:DockProperties.IndicatorDockOperation="Fill"
+                           Background="Transparent"
+                           Opacity="0"
+                           IsHitTestVisible="False" />
+
+                    <Panel x:Name="PART_SelectorPanel"
+                           Grid.Row="0"
+                           Grid.Column="0"
+                           Grid.RowSpan="2"
+                           Grid.ColumnSpan="2">
+                        <Border x:Name="PART_TopSelector"
+                                Classes="dock-selector-btn"
+                                dockset:DockProperties.IndicatorDockOperation="Top"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Top"
+                                Margin="0,4,0,0"
+                                Width="56"
+                                Height="44"
+                                Background="Transparent"
+                                BorderThickness="0">
+                            <Border Classes="dock-selector-visual"
+                                    IsHitTestVisible="False"
+                                    Width="34"
+                                    Height="34"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource PawlyCardBackground}"
+                                    BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="{DynamicResource PawlyControlRadius}">
+                                <Border Width="16"
+                                        Height="16"
+                                        BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                        BorderThickness="1.5"
+                                        CornerRadius="2">
+                                    <Border Height="5"
+                                            VerticalAlignment="Top"
+                                            Margin="1.5"
+                                            Background="{DynamicResource DockTargetIndicatorBrush}" />
+                                </Border>
+                            </Border>
+                        </Border>
+                        <Border x:Name="PART_BottomSelector"
+                                Classes="dock-selector-btn"
+                                dockset:DockProperties.IndicatorDockOperation="Bottom"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Bottom"
+                                Margin="0,0,0,4"
+                                Width="56"
+                                Height="44"
+                                Background="Transparent"
+                                BorderThickness="0">
+                            <Border Classes="dock-selector-visual"
+                                    IsHitTestVisible="False"
+                                    Width="34"
+                                    Height="34"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource PawlyCardBackground}"
+                                    BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="{DynamicResource PawlyControlRadius}">
+                                <Border Width="16"
+                                        Height="16"
+                                        BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                        BorderThickness="1.5"
+                                        CornerRadius="2">
+                                    <Border Height="5"
+                                            VerticalAlignment="Bottom"
+                                            Margin="1.5"
+                                            Background="{DynamicResource DockTargetIndicatorBrush}" />
+                                </Border>
+                            </Border>
+                        </Border>
+                        <Border x:Name="PART_LeftSelector"
+                                Classes="dock-selector-btn"
+                                dockset:DockProperties.IndicatorDockOperation="Left"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Center"
+                                Margin="4,0,0,0"
+                                Width="44"
+                                Height="56"
+                                Background="Transparent"
+                                BorderThickness="0">
+                            <Border Classes="dock-selector-visual"
+                                    IsHitTestVisible="False"
+                                    Width="34"
+                                    Height="34"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource PawlyCardBackground}"
+                                    BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="{DynamicResource PawlyControlRadius}">
+                                <Border Width="16"
+                                        Height="16"
+                                        BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                        BorderThickness="1.5"
+                                        CornerRadius="2">
+                                    <Border Width="5"
+                                            HorizontalAlignment="Left"
+                                            Margin="1.5"
+                                            Background="{DynamicResource DockTargetIndicatorBrush}" />
+                                </Border>
+                            </Border>
+                        </Border>
+                        <Border x:Name="PART_RightSelector"
+                                Classes="dock-selector-btn"
+                                dockset:DockProperties.IndicatorDockOperation="Right"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Margin="0,0,4,0"
+                                Width="44"
+                                Height="56"
+                                Background="Transparent"
+                                BorderThickness="0">
+                            <Border Classes="dock-selector-visual"
+                                    IsHitTestVisible="False"
+                                    Width="34"
+                                    Height="34"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource PawlyCardBackground}"
+                                    BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="{DynamicResource PawlyControlRadius}">
+                                <Border Width="16"
+                                        Height="16"
+                                        BorderBrush="{DynamicResource DockTargetIndicatorBrush}"
+                                        BorderThickness="1.5"
+                                        CornerRadius="2">
+                                    <Border Width="5"
+                                            HorizontalAlignment="Right"
+                                            Margin="1.5"
+                                            Background="{DynamicResource DockTargetIndicatorBrush}" />
+                                </Border>
+                            </Border>
+                        </Border>
+                        <Border x:Name="PART_CenterSelector"
+                                dockset:DockProperties.IndicatorDockOperation="Fill"
+                                IsVisible="False" />
+                    </Panel>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <Style Selector="dockctrl|DockTarget /template/ Border.dock-selector-btn:pointerover Border.dock-selector-visual, dockctrl|GlobalDockTarget /template/ Border.dock-selector-btn:pointerover Border.dock-selector-visual">
+        <Setter Property="BorderBrush" Value="{DynamicResource DockTargetIndicatorBrush}" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolChromeControl:active">
+        <Setter Property="Background" Value="{DynamicResource DockSurfaceHeaderActiveBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolChromeControl TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolChromeControl PathIcon">
+        <Setter Property="Foreground" Value="{DynamicResource DockToolChromeIconBrush}" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolChromeControl /template/ Button#PART_PinButton">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <Style Selector="dockctrl|DocumentTabStripItem TextBlock">
+        <Setter Property="Foreground" Value="{Binding $parent[dockctrl:DocumentTabStripItem].Foreground}" />
+    </Style>
+
+    <Style Selector="dockctrl|ToolTabStripItem TextBlock">
+        <Setter Property="Foreground" Value="{Binding $parent[dockctrl:ToolTabStripItem].Foreground}" />
+    </Style>
+
+    <!-- 模块分割线调细为 2px 精致细线，悬停时轻柔高亮提示可拖拽 -->
+    <Style Selector="dockpsp|ProportionalStackPanelSplitter">
+        <Setter Property="Thickness" Value="2" />
+        <Setter Property="Background" Value="{DynamicResource DockSplitterIdleBrush}" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="dockpsp|ProportionalStackPanelSplitter:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DockSplitterHoverBrush}" />
+    </Style>
+</Styles>

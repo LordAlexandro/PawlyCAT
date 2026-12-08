@@ -1,0 +1,239 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:dock="using:Dock.Avalonia.Controls"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             xmlns:views="using:PawlyCAT.Desktop.Views"
+             xmlns:controls="using:PawlyCAT.Desktop.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="1120"
+             d:DesignHeight="720"
+             x:Class="PawlyCAT.Desktop.Views.ProjectWorkspaceView"
+             x:DataType="vm:ProjectWorkspaceViewModel">
+    <Grid Background="{DynamicResource PawlyWindowBackground}">
+        <Grid RowDefinitions="Auto,Auto,*" Margin="14,12,14,14" RowSpacing="10">
+            <!-- 工作区顶部操作栏（仅在独立编辑器窗口模式下显示，内嵌模式已收拢至主窗口顶栏） -->
+            <Border Grid.Row="0"
+                    Classes="pawly-card"
+                    Padding="14,10"
+                    IsVisible="{Binding IsStandaloneWindow}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                    <StackPanel Grid.Column="0"
+                                Orientation="Horizontal"
+                                Spacing="10"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ProjectName}"
+                                   FontSize="16.5"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+
+                        <Border Classes="pawly-pill" VerticalAlignment="Center">
+                            <controls:LanguagePairBadge SourceLanguage="{Binding SourceLanguageOption}"
+                                                        TargetLanguage="{Binding TargetLanguageOption}"
+                                                        LabelFontSize="12"
+                                                        LabelForeground="{DynamicResource PawlyAccentBrush}"
+                                                        ArrowForeground="{DynamicResource PawlyAccentBrush}" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center">
+                        <Button Classes="pawly-ghost"
+                                Padding="10,6"
+                                Command="{Binding OpenProjectSettingsCommand}"
+                                ToolTip.Tip="{DynamicResource Loc.Shell.ProjectSettingsTooltip}">
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <PathIcon Width="13"
+                                          Height="13"
+                                          Foreground="{DynamicResource PawlyTextSecondary}"
+                                          Data="{DynamicResource PawlyIconSettings}" />
+                                <TextBlock Text="{DynamicResource Loc.Shell.ProjectSettings}" FontSize="12" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <views:WorkspaceViewSettingsButton />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Dock.Avalonia 主工作区 -->
+            <dock:DockControl x:Name="WorkspaceDockControl"
+                              Grid.Row="2"
+                              Layout="{Binding DockLayout}"
+                              Factory="{Binding DockFactory}"
+                              InitializeLayout="False"
+                              InitializeFactory="False" />
+        </Grid>
+
+        <!-- 独立可拖拽悬浮 Agent 角色、说话气泡建议与可展开对话浮窗 -->
+        <controls:FloatingAgentOverlay />
+
+        <!-- 删除文档二次确认弹窗 -->
+        <Grid Classes="pawly-modal-backdrop"
+              IsVisible="{Binding IsDeleteDocumentDialogOpen}"
+              Background="{DynamicResource PawlyOverlayBackdrop}">
+            <Border Classes="pawly-card"
+                    MaxWidth="440"
+                    Margin="24"
+                    Padding="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="16">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Width="34"
+                                Height="34"
+                                CornerRadius="2"
+                                Background="{DynamicResource PawlyDangerSoftBrush}"
+                                BorderBrush="{DynamicResource PawlyDangerBorderBrush}"
+                                BorderThickness="1">
+                            <PathIcon Width="17"
+                                      Height="17"
+                                      Foreground="{DynamicResource PawlyDangerBrush}"
+                                      Data="{DynamicResource PawlyIconInfo}" />
+                        </Border>
+                        <TextBlock Text="{DynamicResource Loc.Workspace.DeleteDocTitle}"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding DeleteDocumentDialogBody}"
+                               TextWrapping="Wrap"
+                               FontSize="13.5"
+                               Foreground="{DynamicResource PawlyTextSecondary}" />
+
+                    <Border IsVisible="{Binding HasDeleteDocumentError}"
+                            Background="{DynamicResource PawlyDangerSoftBrush}"
+                            BorderBrush="{DynamicResource PawlyDangerBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="12,8">
+                        <TextBlock Text="{Binding DeleteDocumentErrorMessage}"
+                                   FontSize="12.5"
+                                   Foreground="{DynamicResource PawlyDangerBrush}"
+                                   TextWrapping="Wrap" />
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                Spacing="10">
+                        <Button Classes="pawly-ghost"
+                                Command="{Binding CancelDeleteDocumentCommand}"
+                                IsEnabled="{Binding !IsDeletingDocument}"
+                                Content="{DynamicResource Loc.Common.Cancel}" />
+                        <Button Classes="pawly-danger"
+                                Command="{Binding ConfirmDeleteDocumentCommand}"
+                                IsEnabled="{Binding !IsDeletingDocument}"
+                                Content="{DynamicResource Loc.Common.ConfirmDelete}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 导出预检确认/阻断弹窗 -->
+        <Grid x:Name="ExportPreflightDialogOverlay"
+              Classes="pawly-modal-backdrop"
+              IsVisible="{Binding IsExportPreflightDialogOpen}"
+              Background="{DynamicResource PawlyOverlayBackdrop}">
+            <Border Classes="pawly-card"
+                    MaxWidth="480"
+                    MinWidth="400"
+                    Margin="24"
+                    Padding="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    BoxShadow="0 18 42 0 #330F172A">
+                <StackPanel Spacing="16">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Width="36"
+                                Height="36"
+                                CornerRadius="2"
+                                IsVisible="{Binding IsExportPreflightBlocked}"
+                                Background="{DynamicResource PawlyDangerSoftBrush}"
+                                BorderBrush="{DynamicResource PawlyDangerBorderBrush}"
+                                BorderThickness="1">
+                            <PathIcon Width="18"
+                                      Height="18"
+                                      Foreground="{DynamicResource PawlyDangerBrush}"
+                                      Data="{DynamicResource PawlyIconInfo}" />
+                        </Border>
+                        <Border Width="36"
+                                Height="36"
+                                CornerRadius="2"
+                                IsVisible="{Binding CanConfirmExportWithFormatLoss}"
+                                Background="{DynamicResource PawlyWarningSoftBrush}"
+                                BorderBrush="{DynamicResource PawlyTbTagBorder}"
+                                BorderThickness="1">
+                            <PathIcon Width="18"
+                                      Height="18"
+                                      Foreground="{DynamicResource PawlyWarningBrush}"
+                                      Data="{DynamicResource PawlyIconWarning}" />
+                        </Border>
+                        <TextBlock Text="{Binding ExportPreflightTitle}"
+                                   FontSize="17"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding ExportPreflightBody}"
+                               TextWrapping="Wrap"
+                               FontSize="13.5"
+                               LineHeight="20"
+                               Foreground="{DynamicResource PawlyTextPrimary}" />
+
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="12,9">
+                        <TextBlock Text="{Binding ExportPreflightHint}"
+                                   TextWrapping="Wrap"
+                                   FontSize="12"
+                                   LineHeight="18"
+                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                Spacing="8">
+                        <Button x:Name="ExportPreflightCancelButton"
+                                Classes="pawly-ghost"
+                                Padding="12,6"
+                                Command="{Binding CancelExportPreflightCommand}"
+                                Content="{DynamicResource Loc.Common.Cancel}" />
+                        <Button x:Name="ExportPreflightShowTagsButton"
+                                Classes="pawly-ghost"
+                                Padding="12,6"
+                                IsVisible="{Binding IsCurrentDocumentOffice}"
+                                Command="{Binding ShowTagsAndCloseExportPreflightCommand}"
+                                Content="{DynamicResource Loc.Workspace.ExportPreflight.ShowTagsAndFixBtn}" />
+                        <Button x:Name="ExportPreflightAllowLossButton"
+                                Classes="pawly-danger"
+                                Padding="14,6"
+                                IsVisible="{Binding CanConfirmExportWithFormatLoss}"
+                                Command="{Binding ConfirmExportWithFormatLossCommand}"
+                                Content="{DynamicResource Loc.Workspace.ExportPreflight.AllowFormatLossBtn}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 项目设置模态弹窗 -->
+        <ContentControl IsVisible="{Binding ProjectSettings.IsOpen}"
+                        Content="{Binding ProjectSettings}"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <ContentControl.ContentTemplate>
+                <DataTemplate DataType="vm:ProjectSettingsViewModel">
+                    <views:ProjectSettingsDialog />
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
+    </Grid>
+</UserControl>

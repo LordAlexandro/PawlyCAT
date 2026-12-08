@@ -1,0 +1,656 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             xmlns:views="using:PawlyCAT.Desktop.Views"
+             xmlns:controls="using:PawlyCAT.Desktop.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="1080"
+             d:DesignHeight="760"
+             x:Class="PawlyCAT.Desktop.Views.HomeView"
+             x:DataType="vm:HomeViewModel">
+    <Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="26,22,26,36"
+                        MaxWidth="1120"
+                        HorizontalAlignment="Stretch"
+                        Spacing="18">
+
+                <!-- Pi 像素极简多语问候横幅（两行结构：粗体问候标题 / 次级标题用户名，支持 13 语淡入淡出轮换） -->
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,-4">
+                    <StackPanel Grid.Column="0" Spacing="2" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="8"
+                                    Height="48"
+                                    HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding CurrentGreetingPrefix}"
+                                       Opacity="{Binding GreetingOpacity}"
+                                       FontSize="30"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextPrimary}">
+                                <TextBlock.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="0:0:0.42" Easing="CubicEaseInOut" />
+                                    </Transitions>
+                                </TextBlock.Transitions>
+                            </TextBlock>
+                            <Border Classes="pawly-subtle-pill"
+                                    Padding="6,2"
+                                    VerticalAlignment="Center"
+                                    Opacity="{Binding GreetingOpacity}">
+                                <Border.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="Opacity" Duration="0:0:0.42" Easing="CubicEaseInOut" />
+                                    </Transitions>
+                                </Border.Transitions>
+                                <TextBlock Text="{Binding CurrentGreetingLangCode}"
+                                           FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                           FontSize="10"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                            </Border>
+                        </StackPanel>
+
+                        <Grid Height="28" HorizontalAlignment="Left">
+                            <TextBlock Text="{Binding DisplayUserName}"
+                                       FontSize="19"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Left"
+                                       VerticalAlignment="Center"
+                                       TextAlignment="Left"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="520"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                        </Grid>
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding TodayDateStamp}"
+                               FontFamily="{StaticResource PawlyMonoFontFamily}"
+                               FontSize="11"
+                               VerticalAlignment="Bottom"
+                               Margin="12,0,0,2"
+                               Foreground="{DynamicResource PawlyTextMuted}" />
+                </Grid>
+
+                <!-- 顶部 KPI 指标带（Pi Pixel Minimalist 5 栏等分面板） -->
+                <Border BorderBrush="{DynamicResource PawlyBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="2"
+                        Background="{DynamicResource PawlyCardBackground}"
+                        Padding="0,12">
+                    <Grid ColumnDefinitions="*,1,*,1,*,1,*,1,*">
+                        <StackPanel Grid.Column="0"
+                                    Spacing="3"
+                                    HorizontalAlignment="Center"
+                                    Background="Transparent"
+                                    ToolTip.Tip="{Binding TotalWordsTooltip}">
+                            <TextBlock Text="{Binding TotalWordsDisplay}"
+                                       FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <TextBlock Text="{DynamicResource Loc.Home.Kpi.TotalWords}"
+                                       FontSize="11"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextMuted}" />
+                        </StackPanel>
+
+                        <Border Grid.Column="1" Width="1" Background="{DynamicResource PawlyBorderBrush}" />
+
+                        <StackPanel Grid.Column="2"
+                                    Spacing="3"
+                                    HorizontalAlignment="Center"
+                                    Background="Transparent"
+                                    ToolTip.Tip="{Binding PeakDayTooltip}">
+                            <TextBlock Text="{Binding PeakDayWordsDisplay}"
+                                       FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <TextBlock Text="{DynamicResource Loc.Home.Kpi.PeakDay}"
+                                       FontSize="11"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextMuted}" />
+                        </StackPanel>
+
+                        <Border Grid.Column="3" Width="1" Background="{DynamicResource PawlyBorderBrush}" />
+
+                        <StackPanel Grid.Column="4"
+                                    Spacing="3"
+                                    HorizontalAlignment="Center"
+                                    Background="Transparent"
+                                    ToolTip.Tip="{Binding AssetsBreakdownTooltip}">
+                            <TextBlock Text="{Binding TotalAssetsDisplay}"
+                                       FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <TextBlock Text="{DynamicResource Loc.Home.Kpi.Assets}"
+                                       FontSize="11"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextMuted}" />
+                        </StackPanel>
+
+                        <Border Grid.Column="5" Width="1" Background="{DynamicResource PawlyBorderBrush}" />
+
+                        <StackPanel Grid.Column="6"
+                                    Spacing="3"
+                                    HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding LongestStreakDisplay}"
+                                       FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <TextBlock Text="{DynamicResource Loc.Home.Kpi.LongestStreak}"
+                                       FontSize="11"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextMuted}" />
+                        </StackPanel>
+
+                        <Border Grid.Column="7" Width="1" Background="{DynamicResource PawlyBorderBrush}" />
+
+                        <StackPanel Grid.Column="8"
+                                    Spacing="3"
+                                    HorizontalAlignment="Center">
+                            <TextBlock Text="{Binding CurrentStreakDisplay}"
+                                       FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                       FontSize="20"
+                                       FontWeight="Bold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <TextBlock Text="{DynamicResource Loc.Home.Kpi.CurrentStreak}"
+                                       FontSize="11"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextMuted}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Pi 像素极简分时翻译活动热力图 -->
+                <Border BorderBrush="{DynamicResource PawlyBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="2"
+                        Background="{DynamicResource PawlyCardBackground}"
+                        Padding="16,13">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                <PathIcon Width="14"
+                                          Height="14"
+                                          Foreground="{DynamicResource PawlyTextSecondary}"
+                                          Data="{DynamicResource PawlyIconHistory}" />
+                                <TextBlock Text="{DynamicResource Loc.Home.Heatmap.Title}"
+                                           FontSize="13.5"
+                                           FontWeight="Bold"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <Border Classes="pawly-subtle-pill" VerticalAlignment="Center" Padding="6,2">
+                                    <TextBlock Text="{DynamicResource Loc.Home.Heatmap.UnitBadge}"
+                                               FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                                </Border>
+                                <Button Classes="pawly-chip"
+                                        Padding="8,3"
+                                        FontSize="11"
+                                        MaxWidth="240"
+                                        IsVisible="{Binding HasLatestProject}"
+                                        Command="{Binding OpenLatestProjectCommand}"
+                                        ToolTip.Tip="{Binding LatestActiveText}">
+                                    <TextBlock Text="{Binding ContinueLatestChipText}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Button>
+                            </StackPanel>
+
+                            <Border Grid.Column="1"
+                                    BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="2"
+                                    Padding="2"
+                                    Background="{DynamicResource PawlySubtleSurface}"
+                                    VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button Classes="pawly-chip"
+                                            Classes.active="{Binding IsDailyMode}"
+                                            Padding="9,3"
+                                            FontSize="11"
+                                            BorderThickness="0"
+                                            Command="{Binding SetDailyModeCommand}"
+                                            Content="{DynamicResource Loc.Home.Heatmap.ModeDaily}" />
+                                    <Button Classes="pawly-chip"
+                                            Classes.active="{Binding IsWeeklyMode}"
+                                            Padding="9,3"
+                                            FontSize="11"
+                                            BorderThickness="0"
+                                            Command="{Binding SetWeeklyModeCommand}"
+                                            Content="{DynamicResource Loc.Home.Heatmap.ModeWeekly}" />
+                                    <Button Classes="pawly-chip"
+                                            Classes.active="{Binding IsCumulativeMode}"
+                                            Padding="9,3"
+                                            FontSize="11"
+                                            BorderThickness="0"
+                                            Command="{Binding SetCumulativeModeCommand}"
+                                            Content="{DynamicResource Loc.Home.Heatmap.ModeCumulative}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <controls:TranslationHeatmapControl Summary="{Binding ActivitySummary}"
+                                                            Mode="{Binding HeatmapMode}"
+                                                            LocaleRevision="{Binding LocaleRevision}"
+                                                            HoveredDetailText="{Binding HoveredActivityDetail, Mode=OneWayToSource}" />
+
+                        <TextBlock Text="{Binding ActivityFooterText}"
+                                   FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                   FontSize="11"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 主项目列表区（Pi 模式扁平分割，Sequoia 模式白底圆角卡） -->
+                <Border Classes="pawly-section">
+                    <StackPanel Spacing="14">
+                        <!-- 列表头部：标题 + 搜索框 + 刷新 + 新建项目 -->
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Grid.Column="0"
+                                        Orientation="Horizontal"
+                                        Spacing="9"
+                                        VerticalAlignment="Center">
+                                <PathIcon Width="18"
+                                          Height="18"
+                                          Foreground="{DynamicResource PawlyAccentBrush}"
+                                          Data="{DynamicResource PawlyIconHistory}" />
+                                <TextBlock Text="{DynamicResource Loc.Home.ProjectListTitle}"
+                                           FontSize="15.5"
+                                           FontWeight="Bold"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <Border Classes="pawly-subtle-pill" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ProjectCountSummary}"
+                                               FontSize="11.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="8"
+                                        VerticalAlignment="Center">
+                                <Border Classes="pawly-search-box"
+                                        Width="230"
+                                        Height="32"
+                                        Background="{DynamicResource PawlySubtleSurface}"
+                                        Padding="9,0">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                                        <PathIcon Grid.Column="0"
+                                                  Width="13"
+                                                  Height="13"
+                                                  Foreground="{DynamicResource PawlyTextMuted}"
+                                                  Data="{DynamicResource PawlyIconSearch}" />
+                                        <TextBox Grid.Column="1"
+                                                 Text="{Binding SearchText}"
+                                                 Watermark="{DynamicResource Loc.Home.SearchPlaceholder}"
+                                                 BorderThickness="0"
+                                                 Background="Transparent"
+                                                 FontSize="12"
+                                                 MinHeight="24"
+                                                 Padding="0"
+                                                 VerticalAlignment="Center"
+                                                 VerticalContentAlignment="Center" />
+                                        <Button Grid.Column="2"
+                                                Classes="pawly-chip"
+                                                Padding="5,1"
+                                                FontSize="10.5"
+                                                IsVisible="{Binding HasSearchText}"
+                                                Command="{Binding ClearSearchCommand}"
+                                                Content="×" />
+                                    </Grid>
+                                </Border>
+
+                                <Button Classes="pawly-ghost"
+                                        Padding="11,6"
+                                        Command="{Binding RefreshCommand}"
+                                        ToolTip.Tip="{DynamicResource Loc.Home.RefreshTooltip}">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <PathIcon Width="13"
+                                                  Height="13"
+                                                  Foreground="{DynamicResource PawlyTextSecondary}"
+                                                  Data="{DynamicResource PawlyIconRefresh}" />
+                                        <TextBlock Text="{DynamicResource Loc.Common.Refresh}" FontSize="12" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+
+                                <Button Classes="pawly-primary"
+                                        Padding="13,7"
+                                        Command="{Binding OpenCreateDialogCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Width="13"
+                                                  Height="13"
+                                                  Data="{DynamicResource PawlyIconPlus}" />
+                                        <TextBlock Text="{DynamicResource Loc.Home.NewProject}" FontSize="12.5" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Height="1" Background="{DynamicResource PawlyBorderBrush}" />
+
+                        <!-- 加载状态 -->
+                        <StackPanel HorizontalAlignment="Center"
+                                    Margin="0,36"
+                                    Spacing="12"
+                                    IsVisible="{Binding IsLoading}">
+                            <ProgressBar IsIndeterminate="{Binding IsLoading}" Width="180" />
+                            <TextBlock Text="{DynamicResource Loc.Home.LoadingProjects}"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                        </StackPanel>
+
+                        <!-- 空状态：无任何项目 -->
+                        <StackPanel HorizontalAlignment="Center"
+                                    Margin="28,36"
+                                    Spacing="12"
+                                    MaxWidth="420"
+                                    IsVisible="{Binding IsEmptyWorkspace}">
+                            <Border Width="52"
+                                    Height="52"
+                                    CornerRadius="2"
+                                    Background="{DynamicResource PawlyIconTileBackground}"
+                                    BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                    BorderThickness="1"
+                                    HorizontalAlignment="Center">
+                                <PathIcon Width="24"
+                                          Height="24"
+                                          Foreground="{DynamicResource PawlyAccentBrush}"
+                                          Data="{DynamicResource PawlyIconProjects}" />
+                            </Border>
+                            <TextBlock Text="{DynamicResource Loc.Home.EmptyTitle}"
+                                       FontSize="17"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <TextBlock Text="{DynamicResource Loc.Home.EmptySubtitle}"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <Button Classes="pawly-primary"
+                                    HorizontalAlignment="Center"
+                                    Command="{Binding OpenCreateDialogCommand}"
+                                    Content="{DynamicResource Loc.Home.CreateFirstProject}" />
+                        </StackPanel>
+
+                        <!-- 空状态：搜索无结果 -->
+                        <StackPanel HorizontalAlignment="Center"
+                                    Margin="28,32"
+                                    Spacing="10"
+                                    MaxWidth="380"
+                                    IsVisible="{Binding IsEmptySearchResult}">
+                            <TextBlock Text="{DynamicResource Loc.Home.EmptySearchTitle}"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <TextBlock Text="{DynamicResource Loc.Home.EmptySearchSubtitle}"
+                                       FontSize="12.5"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <Button Classes="pawly-ghost"
+                                    HorizontalAlignment="Center"
+                                    Command="{Binding ClearSearchCommand}"
+                                    Content="{DynamicResource Loc.Common.ClearSearch}" />
+                        </StackPanel>
+
+                        <!-- 行式高质感项目列表 -->
+                        <ItemsControl ItemsSource="{Binding FilteredProjects}"
+                                      IsVisible="{Binding HasVisibleProjects}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="9" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:ProjectCardViewModel">
+                                    <Border Classes="pawly-project-row"
+                                            ToolTip.Tip="{DynamicResource Loc.Home.ProjectRowTooltip}"
+                                            DoubleTapped="OnProjectRowDoubleTapped">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                            <!-- 左侧方形语对徽章 -->
+                                            <Border Grid.Column="0"
+                                                    Width="40"
+                                                    Height="40"
+                                                    CornerRadius="2"
+                                                    Background="{DynamicResource PawlyAccentBrush}"
+                                                    VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding ShortLangBadge}"
+                                                           FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                                           FontSize="12"
+                                                           FontWeight="Bold"
+                                                           Foreground="{DynamicResource PawlyPrimaryForeground}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+                                            </Border>
+
+                                            <!-- 中间：项目名称 + 状态胶囊 + 元数据 -->
+                                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontSize="14.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyTextPrimary}"
+                                                               Margin="0,0,8,2"
+                                                               VerticalAlignment="Center" />
+
+                                                    <!-- 状态胶囊（Amber / Indigo / Emerald） -->
+                                                    <Border Classes="pawly-amber-pill"
+                                                            Padding="8,2"
+                                                            Margin="0,0,6,2"
+                                                            IsVisible="{Binding IsPending}">
+                                                        <TextBlock Text="{Binding StatusLabel}"
+                                                                   FontSize="10.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource PawlyWarningBrush}" />
+                                                    </Border>
+                                                    <Border Classes="pawly-pill"
+                                                            Padding="8,2"
+                                                            Margin="0,0,6,2"
+                                                            IsVisible="{Binding IsInProgress}">
+                                                        <TextBlock Text="{Binding StatusLabel}"
+                                                                   FontSize="10.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                    </Border>
+                                                    <Border Classes="pawly-emerald-pill"
+                                                            Padding="8,2"
+                                                            Margin="0,0,6,2"
+                                                            IsVisible="{Binding IsCompleted}">
+                                                        <TextBlock Text="{Binding StatusLabel}"
+                                                                   FontSize="10.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource PawlySuccessBrush}" />
+                                                    </Border>
+
+                                                    <!-- 语向胶囊（国旗 + ISO 639-1） -->
+                                                    <Border Classes="pawly-subtle-pill"
+                                                            Padding="8,2"
+                                                            Margin="0,0,0,2">
+                                                        <controls:LanguagePairBadge SourceLanguage="{Binding SourceLanguageOption}"
+                                                                                    TargetLanguage="{Binding TargetLanguageOption}"
+                                                                                    LabelFontSize="10.5"
+                                                                                    LabelForeground="{DynamicResource PawlyTextSecondary}"
+                                                                                    ArrowForeground="{DynamicResource PawlyTextMuted}" />
+                                                    </Border>
+                                                </WrapPanel>
+
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding MetadataLine}"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource PawlyTextSecondary}"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock IsVisible="{Binding HasDescription}"
+                                                               Text="·"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource PawlyTextMuted}" />
+                                                    <TextBlock IsVisible="{Binding HasDescription}"
+                                                               Text="{Binding Description}"
+                                                               FontSize="12"
+                                                               MaxWidth="260"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource PawlyTextMuted}" />
+                                                </StackPanel>
+                                            </StackPanel>
+
+                                            <!-- 右侧：进度条 + 百分比 + 快捷设置/删除 + 打开翻译 -->
+                                            <StackPanel Grid.Column="2"
+                                                        Orientation="Horizontal"
+                                                        Spacing="10"
+                                                        VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal"
+                                                            Spacing="8"
+                                                            Margin="0,0,4,0"
+                                                            VerticalAlignment="Center">
+                                                    <ProgressBar Width="94"
+                                                                 Height="6"
+                                                                 Minimum="0"
+                                                                 Maximum="100"
+                                                                 Classes.emerald="{Binding IsCompleted}"
+                                                                 Value="{Binding ProgressPercent}"
+                                                                 VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding ProgressText}"
+                                                               FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                                               FontSize="11.5"
+                                                               FontWeight="Bold"
+                                                               Width="34"
+                                                               TextAlignment="Right"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                </StackPanel>
+
+                                                <Button Classes="pawly-ghost"
+                                                        Padding="9,6"
+                                                        Command="{Binding SettingsCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip.Tip="{DynamicResource Loc.Home.SettingsTooltip}">
+                                                    <PathIcon Width="13"
+                                                              Height="13"
+                                                              Foreground="{DynamicResource PawlyTextSecondary}"
+                                                              Data="{DynamicResource PawlyIconSettings}" />
+                                                </Button>
+
+                                                <Button Classes="pawly-danger-ghost"
+                                                        Padding="9,6"
+                                                        Command="{Binding RequestDeleteCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip.Tip="{DynamicResource Loc.Home.DeleteTooltip}">
+                                                    <PathIcon Width="13"
+                                                              Height="13"
+                                                              Foreground="{DynamicResource PawlyDangerBrush}"
+                                                              Data="{DynamicResource PawlyIconTrash}" />
+                                                </Button>
+
+                                                <Button Classes="pawly-primary"
+                                                        Padding="12,6"
+                                                        Command="{Binding OpenCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <PathIcon Width="13"
+                                                                  Height="13"
+                                                                  Data="{DynamicResource PawlyIconEdit}" />
+                                                        <TextBlock Text="{DynamicResource Loc.Home.OpenTranslate}" FontSize="12" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 新建项目 2 步向导模态弹窗 -->
+        <ContentControl IsVisible="{Binding CreateWizard.IsOpen}"
+                        Content="{Binding CreateWizard}"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <ContentControl.ContentTemplate>
+                <DataTemplate DataType="vm:CreateProjectWizardViewModel">
+                    <views:CreateProjectDialog />
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
+
+        <!-- 删除二次确认模态弹窗 -->
+        <Grid Classes="pawly-modal-backdrop"
+              IsVisible="{Binding IsDeleteDialogOpen}"
+              Background="{DynamicResource PawlyOverlayBackdrop}">
+            <Border Classes="pawly-card"
+                    MaxWidth="440"
+                    Margin="24"
+                    Padding="24"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <StackPanel Spacing="16">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Width="34" Height="34" CornerRadius="2"
+                                Background="{DynamicResource PawlyDangerSoftBrush}"
+                                BorderBrush="{DynamicResource PawlyDangerBorderBrush}" BorderThickness="1">
+                            <PathIcon Width="17" Height="17" Foreground="{DynamicResource PawlyDangerBrush}"
+                                      Data="{DynamicResource PawlyIconInfo}" />
+                        </Border>
+                        <TextBlock Text="{DynamicResource Loc.Home.DeleteDialogTitle}" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding DeleteDialogBody}"
+                               TextWrapping="Wrap"
+                               FontSize="13.5"
+                               Foreground="{DynamicResource PawlyTextSecondary}" />
+
+                    <Border IsVisible="{Binding HasDeleteError}"
+                            Background="{DynamicResource PawlyDangerSoftBrush}"
+                            BorderBrush="{DynamicResource PawlyDangerBorderBrush}"
+                            BorderThickness="1" CornerRadius="2" Padding="12,8">
+                        <TextBlock Text="{Binding DeleteErrorMessage}" FontSize="12.5"
+                                   Foreground="{DynamicResource PawlyDangerBrush}" TextWrapping="Wrap" />
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+                        <Button Classes="pawly-ghost" Command="{Binding CancelDeleteCommand}"
+                                IsEnabled="{Binding !IsDeleting}" Content="{DynamicResource Loc.Common.Cancel}" />
+                        <Button Classes="pawly-danger" Command="{Binding ConfirmDeleteCommand}"
+                                IsEnabled="{Binding !IsDeleting}" Content="{DynamicResource Loc.Common.ConfirmDelete}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 项目设置模态弹窗 -->
+        <ContentControl IsVisible="{Binding ProjectSettings.IsOpen}"
+                        Content="{Binding ProjectSettings}"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <ContentControl.ContentTemplate>
+                <DataTemplate DataType="vm:ProjectSettingsViewModel">
+                    <views:ProjectSettingsDialog />
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
+    </Grid>
+</UserControl>

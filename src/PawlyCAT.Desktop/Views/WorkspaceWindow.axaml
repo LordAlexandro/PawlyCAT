@@ -1,0 +1,24 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+        xmlns:views="using:PawlyCAT.Desktop.Views"
+        xmlns:controls="using:PawlyCAT.Desktop.Controls"
+        mc:Ignorable="d"
+        d:DesignWidth="1240"
+        d:DesignHeight="780"
+        Width="1240"
+        Height="780"
+        MinWidth="900"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Title="{Binding ProjectName, StringFormat='PawlyCAT — {0}'}"
+        Icon="avares://PawlyCAT.Desktop/Assets/Brand/pawlycat-app-logo.ico"
+        x:Class="PawlyCAT.Desktop.Views.WorkspaceWindow"
+        x:DataType="vm:ProjectWorkspaceViewModel">
+    <Panel>
+        <views:ProjectWorkspaceView DataContext="{Binding}" />
+        <controls:ToastHost />
+    </Panel>
+</Window>

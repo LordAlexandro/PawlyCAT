@@ -1,0 +1,526 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 设置页模式选择卡片 -->
+    <Style Selector="Button.pawly-mode-card">
+        <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource PawlyControlRadius}" />
+        <Setter Property="Padding" Value="16" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.14" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.pawly-mode-card:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardHoverBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-mode-card:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardHoverBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-mode-card:pressed">
+    </Style>
+
+    <Style Selector="Button.pawly-mode-card:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyNavHoverBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-mode-card.selected">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-mode-card.selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-mode-card.selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-mode-card.selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-mode-card.selected:pressed">
+    </Style>
+
+    <Style Selector="Button.pawly-mode-card.selected:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-seg-badge">
+        <Setter Property="CornerRadius" Value="9999" />
+        <Setter Property="Padding" Value="8,2" />
+        <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <Style Selector="Border.pawly-seg-badge.draft">
+        <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-seg-badge.translated">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-seg-badge.confirmed">
+        <Setter Property="Background" Value="{DynamicResource PawlySuccessSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlySuccessFillBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-tm-match">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.14" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.pawly-tm-match:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardHoverBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-tm-percent">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9999" />
+        <Setter Property="Padding" Value="8,2" />
+    </Style>
+
+    <Style Selector="Border.pawly-tm-percent.exact">
+        <Setter Property="Background" Value="{DynamicResource PawlySuccessSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlySuccessFillBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-tm-percent.near-exact">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-tm-percent.fuzzy">
+        <Setter Property="Background" Value="{DynamicResource PawlyWarningSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyWarningFillBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-tb-badge">
+        <Setter Property="Background" Value="{DynamicResource PawlyTbTagBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyTbTagBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9999" />
+        <Setter Property="Padding" Value="8,2" />
+    </Style>
+
+    <Style Selector="Border.pawly-table-row">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="12,8" />
+    </Style>
+
+    <Style Selector="Border.pawly-table-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardHoverBackground}" />
+    </Style>
+
+    <Style Selector="Border.pawly-table-row.active">
+        <Setter Property="Background" Value="{DynamicResource PawlyNavActiveBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyNavActiveBorderBrush}" />
+    </Style>
+
+    <!-- 统一全局右键菜单与弹出菜单 Stitch 视觉风格 -->
+    <Style Selector="ContextMenu">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="5" />
+    </Style>
+
+    <Style Selector="MenuFlyoutPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="5" />
+    </Style>
+
+    <Style Selector="ContextMenu MenuItem, MenuFlyoutPresenter MenuItem">
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <Style Selector="ContextMenu MenuItem:pointerover /template/ Border#PART_LayoutRoot, MenuFlyoutPresenter MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource PawlyNavActiveBackground}" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
+    <Style Selector="ContextMenu MenuItem:selected /template/ Border#PART_LayoutRoot, MenuFlyoutPresenter MenuItem:selected /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource PawlyNavActiveBackground}" />
+        <Setter Property="CornerRadius" Value="6" />
+    </Style>
+
+    <Style Selector="ContextMenu MenuItem.danger, MenuFlyoutPresenter MenuItem.danger">
+        <Setter Property="Foreground" Value="{DynamicResource PawlyDangerBrush}" />
+    </Style>
+
+    <Style Selector="ContextMenu MenuItem.danger:pointerover /template/ Border#PART_LayoutRoot, MenuFlyoutPresenter MenuItem.danger:pointerover /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource PawlyDangerSoftBrush}" />
+    </Style>
+
+    <Style Selector="ContextMenu Separator, MenuFlyoutPresenter Separator">
+        <Setter Property="Background" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="6,4" />
+    </Style>
+
+    <!-- 可搜索语言选择器触发器与条目 -->
+    <Style Selector="Button.pawly-picker-trigger">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="MinHeight" Value="34" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.12" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.pawly-picker-trigger /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.12" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.pawly-picker-trigger:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-picker-trigger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-picker-trigger.open">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-picker-trigger.open /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-picker-item">
+        <Setter Property="Background" Value="{DynamicResource PawlyTransparentSurface}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="8,6" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.10" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.pawly-picker-item /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.10" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.pawly-picker-item:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PawlyNavHoverBackground}" />
+    </Style>
+
+    <Style Selector="Button.pawly-picker-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyNavHoverBackground}" />
+    </Style>
+
+    <Style Selector="Button.pawly-picker-item.active">
+        <Setter Property="Background" Value="{DynamicResource PawlyNavActiveBackground}" />
+    </Style>
+
+    <Style Selector="Button.pawly-picker-item.active /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyNavActiveBackground}" />
+    </Style>
+
+    <!-- Sequoia 分段胶囊选择器（授权级别等） -->
+    <Style Selector="Border.pawly-segmented-track">
+        <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="9" />
+        <Setter Property="Padding" Value="3" />
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item">
+        <Setter Property="Background" Value="{DynamicResource PawlyTransparentSurface}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextSecondary}" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="MinHeight" Value="26" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                <BrushTransition Property="Foreground" Duration="0:0:0.14" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.14" Easing="CubicEaseOut" />
+                <BrushTransition Property="Foreground" Duration="0:0:0.14" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PawlyNavHoverBackground}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyNavHoverBackground}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item:pressed">
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlySurfaceContainer}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item.active">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyAccentBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item.active /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item.active:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-segmented-item.active:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <!-- 新建项目 3 步向导：可点击步骤条、微动效与拖拽上传区 -->
+    <Style Selector="Button.pawly-wizard-step-btn">
+        <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.12" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.pawly-wizard-step-btn /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.12" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.pawly-wizard-step-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardHoverBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderVariantBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-wizard-step-btn.active">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-wizard-step-btn.active /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-wizard-step-btn.completed">
+        <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderVariantBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-wizard-step-index">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Background" Value="{DynamicResource PawlySurfaceContainer}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.12" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Button.pawly-wizard-step-btn.active Border.pawly-wizard-step-index">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Button.pawly-wizard-step-btn.active Border.pawly-wizard-step-index TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource PawlyPrimaryForeground}" />
+    </Style>
+
+    <!-- 向导行内折叠块轻盈淡入与微滑入（Transitions 驱动，零 KeyFrame 风险） -->
+    <Style Selector=":is(Control).pawly-wizard-reveal">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="RenderTransform" Value="translateY(-4px)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="CubicEaseOut" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector=":is(Control).pawly-wizard-reveal[IsVisible=True]">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+    </Style>
+
+    <Style Selector="Border.pawly-dropzone">
+        <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderVariantBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.11" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.11" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.pawly-dropzone:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardHoverBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-dropzone.drag-over">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-picker-row">
+        <Setter Property="Background" Value="{DynamicResource PawlyTransparentSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.12" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.12" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.pawly-picker-row:pointerover">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardHoverBackground}" />
+    </Style>
+
+    <Style Selector="Border.pawly-picker-row.selected">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+    </Style>
+
+    <Style Selector="Border.pawly-picker-row.disabled">
+        <Setter Property="Opacity" Value="0.6" />
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+</Styles>

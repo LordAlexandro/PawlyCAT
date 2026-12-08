@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">PawlyCAT</title>
+  <rect x="48" y="48" width="416" height="416" rx="76" fill="#1B1C21"/>
+  <g fill="none" stroke="#FAF9F6" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path id="ear" d="M163 213l9-49c3-17 15-24 27-13 12 11 32 34 44 52"/>
+    <use href="#ear" transform="translate(512 0) scale(-1 1)"/>
+    <path id="module" d="M150 247h-13a19 19 0 0 0-19 19v24a19 19 0 0 0 19 19h13"/>
+    <use href="#module" transform="translate(512 0) scale(-1 1)"/>
+    <rect x="150" y="203" width="212" height="146" rx="46"/>
+  </g>
+  <g fill="#FAF9F6">
+    <circle cx="212" cy="275" r="20"/>
+    <circle cx="300" cy="275" r="20"/>
+  </g>
+</svg>

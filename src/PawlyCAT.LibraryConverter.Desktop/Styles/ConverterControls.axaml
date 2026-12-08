@@ -1,0 +1,106 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="TextBlock.section">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.hint">
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextSecondary}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.meta">
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextMuted}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+        <Setter Property="FontFamily" Value="{StaticResource PawlyMonoFontFamily}" />
+    </Style>
+    <Style Selector="Button, TextBox, ComboBox">
+        <Setter Property="CornerRadius" Value="{StaticResource PawlyControlRadius}" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderVariantBrush}" />
+        <Setter Property="Background" Value="{DynamicResource PawlyCardBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+    <Style Selector="Button">
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.10" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.10" Easing="CubicEaseOut" />
+                <BrushTransition Property="Foreground" Duration="0:0:0.10" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyCardHoverBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderHoverBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyPrimaryForeground}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentDeepBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentDeepBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyPrimaryForeground}" />
+    </Style>
+    <Style Selector="Button:disabled">
+        <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextMuted}" />
+    </Style>
+    <Style Selector="Button.quiet">
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource PawlyTransparentSurface}" />
+    </Style>
+    <Style Selector="TextBox, ComboBox">
+        <Setter Property="Padding" Value="9,5" />
+    </Style>
+    <Style Selector="Expander">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="CornerRadius" Value="{StaticResource PawlyControlRadius}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource PawlyTransparentSurface}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextSecondary}" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="TabItem">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="0,5,14,8" />
+        <Setter Property="MinHeight" Value="30" />
+    </Style>
+    <Style Selector="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+    <Style Selector="Border.drop-target.drag-over">
+        <Setter Property="Background" Value="{DynamicResource PawlyAccentSoftBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource PawlyAccentBorderBrush}" />
+    </Style>
+    <Style Selector="Path.icon">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="Stroke" Value="{DynamicResource PawlyTextSecondary}" />
+        <Setter Property="StrokeThickness" Value="1.3" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+    </Style>
+</Styles>

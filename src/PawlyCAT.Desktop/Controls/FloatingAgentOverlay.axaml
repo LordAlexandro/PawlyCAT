@@ -1,0 +1,280 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             xmlns:views="using:PawlyCAT.Desktop.Views"
+             xmlns:controls="using:PawlyCAT.Desktop.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="1120"
+             d:DesignHeight="720"
+             x:Class="PawlyCAT.Desktop.Controls.FloatingAgentOverlay"
+             x:DataType="vm:ProjectWorkspaceViewModel">
+    <Canvas x:Name="OverlayCanvas"
+            Background="{x:Null}"
+            ClipToBounds="True">
+
+        <!-- 说话气泡：翻译与术语主动建议（点击手动采纳） -->
+        <Border x:Name="SuggestionBubble"
+                Classes="pawly-card pawly-popover-reveal"
+                Width="340"
+                Padding="12,10"
+                CornerRadius="2"
+                IsVisible="{Binding AgentSuggestion.ShowBubbleOverlay}">
+            <StackPanel Spacing="9">
+                <!-- 气泡顶栏 -->
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4">
+                    <PathIcon Grid.Column="0"
+                              Width="13"
+                              Height="13"
+                              Foreground="{DynamicResource PawlyAccentBrush}"
+                              Data="{DynamicResource PawlyIconSparkle}" />
+                    <TextBlock Grid.Column="1"
+                               Text="{DynamicResource Loc.FloatingAgent.BubbleTitle}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               Margin="4,0,0,0"
+                               Foreground="{DynamicResource PawlyTextPrimary}" />
+
+                    <Button Grid.Column="2"
+                            Classes="pawly-icon-ghost"
+                            MinWidth="24"
+                            MinHeight="24"
+                            Width="24"
+                            Height="24"
+                            Padding="0"
+                            Command="{Binding AgentSuggestion.ToggleAutoSuggestCommand}"
+                            ToolTip.Tip="{Binding AgentSuggestion.AutoSuggestToggleTooltip}">
+                        <TextBlock Text="A"
+                                   FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                   FontSize="10.5"
+                                   FontWeight="Bold"
+                                   Opacity="{Binding AgentSuggestion.IsAutoSuggestEnabled, Converter={x:Static controls:BoolToOpacityConverter.Instance}}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                    </Button>
+
+                    <Button Grid.Column="3"
+                            Classes="pawly-icon-ghost"
+                            MinWidth="24"
+                            MinHeight="24"
+                            Width="24"
+                            Height="24"
+                            Padding="0"
+                            Command="{Binding AgentSuggestion.RegenerateSuggestionCommand}"
+                            ToolTip.Tip="{DynamicResource Loc.FloatingAgent.RegenerateTooltip}">
+                        <PathIcon Width="11"
+                                  Height="11"
+                                  Foreground="{DynamicResource PawlyTextMuted}"
+                                  Data="{DynamicResource PawlyIconRefresh}" />
+                    </Button>
+
+                    <Button Grid.Column="4"
+                            Classes="pawly-icon-ghost"
+                            MinWidth="24"
+                            MinHeight="24"
+                            Width="24"
+                            Height="24"
+                            Padding="0"
+                            Command="{Binding AgentSuggestion.DismissBubbleCommand}"
+                            ToolTip.Tip="{DynamicResource Loc.FloatingAgent.CloseBubbleTooltip}">
+                        <PathIcon Width="11"
+                                  Height="11"
+                                  Foreground="{DynamicResource PawlyTextMuted}"
+                                  Data="{DynamicResource PawlyIconClose}" />
+                    </Button>
+                </Grid>
+
+                <!-- 思考中提示 -->
+                <StackPanel Orientation="Horizontal"
+                            Spacing="8"
+                            IsVisible="{Binding AgentSuggestion.IsLoadingSuggestion}">
+                    <Border Classes="pawly-pulse"
+                            IsVisible="{Binding AgentSuggestion.IsLoadingSuggestion}"
+                            Width="7"
+                            Height="7"
+                            CornerRadius="2"
+                            VerticalAlignment="Center"
+                            Background="{DynamicResource PawlyInfoFillBrush}" />
+                    <TextBlock Text="{DynamicResource Loc.FloatingAgent.ThinkingHint}"
+                               FontSize="12"
+                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                </StackPanel>
+
+                <!-- 建议结果内容 -->
+                <StackPanel Spacing="8"
+                            IsVisible="{Binding AgentSuggestion.ShowSuggestionContent}">
+                    <!-- 译文建议卡片 -->
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="9,7">
+                        <StackPanel Spacing="6">
+                            <SelectableTextBlock Text="{Binding AgentSuggestion.DisplaySuggestedTranslation}"
+                                                 FontSize="12.5"
+                                                 LineHeight="18"
+                                                 TextWrapping="Wrap"
+                                                 Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBlock Grid.Column="0"
+                                           Text="{Binding AgentSuggestion.ReasonText}"
+                                           IsVisible="{Binding AgentSuggestion.HasReason}"
+                                           FontSize="11"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                                <Button Grid.Column="1"
+                                        Classes="pawly-primary"
+                                        MinHeight="24"
+                                        Height="24"
+                                        Padding="9,0"
+                                        FontSize="11"
+                                        IsEnabled="{Binding !AgentSuggestion.IsTranslationAdopted}"
+                                        Command="{Binding AgentSuggestion.AdoptTranslationCommand}"
+                                        Content="{Binding AgentSuggestion.AdoptTranslationButtonLabel}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 术语建议列表 -->
+                    <StackPanel Spacing="5" IsVisible="{Binding AgentSuggestion.HasTerms}">
+                        <TextBlock Text="{DynamicResource Loc.FloatingAgent.TermsSectionTitle}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+
+                        <ItemsControl ItemsSource="{Binding AgentSuggestion.Terms}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SuggestedTermViewModel">
+                                    <Border Margin="0,0,0,4"
+                                            Padding="7,5"
+                                            CornerRadius="2"
+                                            Background="{DynamicResource PawlySurfaceBackground}"
+                                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                            BorderThickness="1">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource PawlyTextPrimary}">
+                                                    <Run Text="{Binding SourceTerm}" FontWeight="SemiBold" />
+                                                    <Run Text=" → " Foreground="{DynamicResource PawlyTextMuted}" />
+                                                    <Run Text="{Binding TargetTerm}" Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                </TextBlock>
+                                                <TextBlock Text="{Binding Note}"
+                                                           IsVisible="{Binding HasNote}"
+                                                           FontSize="10.5"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                                            </StackPanel>
+
+                                            <StackPanel Grid.Column="1"
+                                                        Orientation="Horizontal"
+                                                        Spacing="4"
+                                                        VerticalAlignment="Center">
+                                                <Button Classes="pawly-ghost"
+                                                        MinHeight="22"
+                                                        Height="22"
+                                                        Padding="6,0"
+                                                        FontSize="10.5"
+                                                        Command="{Binding $parent[controls:FloatingAgentOverlay].((vm:ProjectWorkspaceViewModel)DataContext).AgentSuggestion.InsertTermIntoTargetCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="{DynamicResource Loc.FloatingAgent.InsertTermBtn}" />
+                                                <Button Classes="pawly-chip"
+                                                        Classes.active="{Binding IsAddedToTb}"
+                                                        MinHeight="22"
+                                                        Height="22"
+                                                        Padding="6,0"
+                                                        FontSize="10.5"
+                                                        IsEnabled="{Binding !IsAddedToTb}"
+                                                        Command="{Binding $parent[controls:FloatingAgentOverlay].((vm:ProjectWorkspaceViewModel)DataContext).AgentSuggestion.AdoptTermToTbCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="{Binding AdoptTbButtonLabel}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 建议生成失败提示（支持一键重试） -->
+                <Border IsVisible="{Binding AgentSuggestion.ShowErrorContent}"
+                        Background="{DynamicResource PawlyDangerSoftBrush}"
+                        BorderBrush="{DynamicResource PawlyDangerBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="2"
+                        Padding="9,7">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding AgentSuggestion.ErrorMessage}"
+                                   FontSize="11.5"
+                                   LineHeight="16"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyDangerBrush}" />
+                        <Button Grid.Column="1"
+                                Classes="pawly-ghost"
+                                MinHeight="24"
+                                Height="24"
+                                Padding="9,0"
+                                FontSize="11"
+                                VerticalAlignment="Center"
+                                Command="{Binding AgentSuggestion.RegenerateSuggestionCommand}"
+                                Content="{DynamicResource Loc.FloatingAgent.RetryBtn}" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- 独立可拖拽悬浮角色图标（2× 清晰整数倍缩放 48x48 自定义像素精灵动画：待机+眨眼 / 悬浮开心 / 工作中思考 / 不可用） -->
+        <Border x:Name="MascotButton"
+                Width="108"
+                Height="108"
+                UseLayoutRounding="True"
+                Classes="pawly-card pawly-mascot-shell pawly-mascot-idle"
+                Cursor="Hand"
+                ToolTip.Tip="{DynamicResource Loc.FloatingAgent.MascotTooltip}">
+            <Grid UseLayoutRounding="True">
+                <Image x:Name="MascotSpriteImage"
+                       Width="96"
+                       Height="96"
+                       UseLayoutRounding="True"
+                       Stretch="Fill"
+                       RenderOptions.BitmapInterpolationMode="None"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+
+                <!-- 右上角状态指示点 -->
+                <Border Width="10"
+                        Height="10"
+                        CornerRadius="2"
+                        Margin="6"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        IsVisible="{Binding WorkspaceAgent.HasPendingWriteApproval}"
+                        Background="{DynamicResource PawlyDangerBrush}" />
+
+                <Border Classes="pawly-pulse"
+                        Width="10"
+                        Height="10"
+                        CornerRadius="2"
+                        Margin="6"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        IsVisible="{Binding IsFloatingAgentWorking}"
+                        Background="{DynamicResource PawlyInfoFillBrush}" />
+
+                <Border Width="10"
+                        Height="10"
+                        CornerRadius="2"
+                        Margin="6"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        IsVisible="{Binding AgentSuggestion.HasUnreadSuggestion}"
+                        Background="{DynamicResource PawlyAccentBrush}" />
+            </Grid>
+        </Border>
+    </Canvas>
+</UserControl>

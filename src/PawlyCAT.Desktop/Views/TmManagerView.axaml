@@ -1,0 +1,474 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             xmlns:controls="using:PawlyCAT.Desktop.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="1080"
+             d:DesignHeight="760"
+             x:Class="PawlyCAT.Desktop.Views.TmManagerView"
+             x:DataType="vm:TmManagerViewModel">
+    <Grid>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="30,26,30,40" MaxWidth="1120" Spacing="18">
+
+                <!-- ==================== 一级视图：TM 库包列表 ==================== -->
+                <StackPanel Classes="pawly-view-reveal" Spacing="18" IsVisible="{Binding IsInLibraryListView}">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                        <StackPanel Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="{DynamicResource Loc.TmManager.Title}"
+                                           FontSize="25" FontWeight="Bold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <Border Classes="pawly-pill" VerticalAlignment="Center">
+                                    <TextBlock Text="{DynamicResource Loc.TmManager.Badge}" FontSize="11.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{DynamicResource Loc.TmManager.Subtitle}"
+                                       FontSize="13.5" Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <TextBlock Text="{Binding TmDatabasePath}"
+                                       FontSize="11.5" TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding TmDatabasePath}"
+                                       Foreground="{DynamicResource PawlyTextMuted}" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button Classes="pawly-ghost"
+                                    Command="{Binding RefreshLibrariesCommand}"
+                                    IsEnabled="{Binding !IsLoadingLibraries}"
+                                    Content="{DynamicResource Loc.Common.Refresh}" />
+                            <Button Classes="pawly-ghost"
+                                    Command="{Binding ImportLibraryCommand}"
+                                    IsEnabled="{Binding !IsBusyPackageTransfer}"
+                                    Content="{DynamicResource Loc.TmManager.ImportPackage}" />
+                            <Button Classes="pawly-primary"
+                                    Command="{Binding OpenCreateLibraryEditorCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <PathIcon Width="14" Height="14"
+                                              Data="{DynamicResource PawlyIconPlus}" />
+                                    <TextBlock Text="{DynamicResource Loc.TmManager.NewLibrary}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 库包搜索过滤栏 -->
+                    <Border Classes="pawly-section">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                <PathIcon Grid.Column="0" Width="16" Height="16" Margin="4,0,0,0"
+                                          Foreground="{DynamicResource PawlyTextMuted}"
+                                          Data="{DynamicResource PawlyIconSearch}" />
+                                <TextBox Grid.Column="1" Text="{Binding LibraryQuery}"
+                                         Watermark="{DynamicResource Loc.TmManager.SearchLibrariesPlaceholder}"
+                                         BorderThickness="0" Background="Transparent"
+                                         VerticalContentAlignment="Center" />
+                                <Button Grid.Column="2" Classes="pawly-chip"
+                                        IsVisible="{Binding HasLibraryQuery}"
+                                        Command="{Binding ClearLibraryFilterCommand}" Content="{DynamicResource Loc.Common.Clear}" />
+                            </Grid>
+                            <Border Grid.Column="1" Classes="pawly-subtle-pill" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding LibraryCountSummary}" FontSize="12" FontWeight="Medium"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <!-- 库包加载中 -->
+                    <Border Classes="pawly-card" Padding="36" IsVisible="{Binding IsLoadingLibraries}">
+                        <StackPanel HorizontalAlignment="Center" Spacing="12">
+                            <ProgressBar IsIndeterminate="{Binding IsLoadingLibraries}" Width="180" />
+                            <TextBlock Text="{DynamicResource Loc.TmManager.LoadingLibraries}" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 库包卡片列表 -->
+                    <ItemsControl ItemsSource="{Binding FilteredLibraries}" IsVisible="{Binding HasFilteredLibraries}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TmLibraryViewModel">
+                                <Border Classes="pawly-project-card"
+                                        ToolTip.Tip="{DynamicResource Loc.TmManager.LibraryCardTooltip}"
+                                        DoubleTapped="OnLibraryCardDoubleTapped">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="18">
+                                        <Border Grid.Column="0" Width="44" Height="44" CornerRadius="2"
+                                                Background="{DynamicResource PawlyAccentSoftBrush}"
+                                                BorderBrush="{DynamicResource PawlyAccentBorderBrush}"
+                                                BorderThickness="1" VerticalAlignment="Top">
+                                            <TextBlock Text="{Binding Initial}" FontSize="18" FontWeight="Bold"
+                                                       Foreground="{DynamicResource PawlyAccentBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" Spacing="7">
+                                            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Name}" FontSize="16.5" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource PawlyTextPrimary}"
+                                                           Margin="0,0,10,4" VerticalAlignment="Center" />
+                                                <Border Classes="pawly-pill" Margin="0,0,8,4">
+                                                    <controls:LanguagePairBadge SourceLanguage="{Binding SourceLanguageOption}"
+                                                                                TargetLanguage="{Binding TargetLanguageOption}"
+                                                                                LabelFontSize="11.5"
+                                                                                LabelForeground="{DynamicResource PawlyAccentBrush}"
+                                                                                ArrowForeground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                                <Border Classes="pawly-slice-badge" Margin="0,0,8,4">
+                                                    <TextBlock Text="{Binding EntryCountText}" FontSize="11.5" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlySliceBadgeText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock Text="{Binding DescriptionOrPlaceholder}" FontSize="13.5"
+                                                       Foreground="{DynamicResource PawlyTextSecondary}"
+                                                       TextTrimming="CharacterEllipsis" MaxLines="2" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding UpdatedAtDisplay}"
+                                                       FontSize="12" Foreground="{DynamicResource PawlyTextMuted}" />
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                            <Button Classes="pawly-ghost" Padding="10,6"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.OpenEditLibraryEditorCommand}"
+                                                    CommandParameter="{Binding}" Content="{DynamicResource Loc.Common.Edit}" />
+                                            <Button Classes="pawly-ghost" Padding="10,6"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.ExportLibraryCommand}"
+                                                    CommandParameter="{Binding}" Content="{DynamicResource Loc.TmManager.ExportPackage}" />
+                                            <Button Classes="pawly-danger-ghost" Padding="10,6"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.RequestDeleteLibraryCommand}"
+                                                    CommandParameter="{Binding}" Content="{DynamicResource Loc.Common.Delete}" />
+                                            <Button Classes="pawly-primary"
+                                                    Command="{Binding $parent[ItemsControl].DataContext.EnterLibraryCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock Text="{DynamicResource Loc.TmManager.EnterLibrary}" VerticalAlignment="Center" />
+                                                    <PathIcon Width="13" Height="13"
+                                                              Data="{DynamicResource PawlyIconChevronRight}" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- 空状态：无库包 -->
+                    <Border Classes="pawly-card" Padding="44" IsVisible="{Binding ShowEmptyLibrariesState}">
+                        <StackPanel HorizontalAlignment="Center" Spacing="12">
+                            <TextBlock Text="{DynamicResource Loc.TmManager.EmptyLibrariesTitle}" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <TextBlock Text="{DynamicResource Loc.TmManager.EmptyLibrariesHint}" FontSize="13" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <Button Classes="pawly-primary" HorizontalAlignment="Center"
+                                    Command="{Binding OpenCreateLibraryEditorCommand}" Content="{DynamicResource Loc.TmManager.NewLibraryWithPlus}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 空状态：搜索无匹配库包 -->
+                    <Border Classes="pawly-card" Padding="40" IsVisible="{Binding ShowEmptyLibrarySearchState}">
+                        <StackPanel HorizontalAlignment="Center" Spacing="10">
+                            <TextBlock Text="{DynamicResource Loc.TmManager.EmptySearchTitle}" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <Button Classes="pawly-ghost" HorizontalAlignment="Center"
+                                    Command="{Binding ClearLibraryFilterCommand}" Content="{DynamicResource Loc.Common.ClearSearch}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ==================== 二级视图：单个库包内的词条管理 ==================== -->
+                <StackPanel Classes="pawly-view-reveal" Spacing="18" IsVisible="{Binding IsInLibraryDetailView}">
+                    <!-- 顶部返回导航与当前库包信息 -->
+                    <Border Classes="pawly-card" Padding="18,16">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button Classes="pawly-ghost" Padding="10,6"
+                                            Command="{Binding BackToLibrariesCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <PathIcon Width="13" Height="13" Foreground="{DynamicResource PawlyTextSecondary}"
+                                                      Data="{DynamicResource PawlyIconBack}" />
+                                            <TextBlock Text="{DynamicResource Loc.TmManager.BackToLibraries}" FontSize="12.5" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <TextBlock Text="{Binding ActiveLibrary.Name, FallbackValue=''}"
+                                               FontSize="20" FontWeight="Bold" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+
+                                    <Border Classes="pawly-pill" VerticalAlignment="Center">
+                                        <controls:LanguagePairBadge SourceLanguage="{Binding ActiveLibrary.SourceLanguageOption, FallbackValue={x:Null}}"
+                                                                    TargetLanguage="{Binding ActiveLibrary.TargetLanguageOption, FallbackValue={x:Null}}"
+                                                                    LabelFontSize="11.5"
+                                                                    LabelForeground="{DynamicResource PawlyAccentBrush}"
+                                                                    ArrowForeground="{DynamicResource PawlyAccentBrush}" />
+                                    </Border>
+
+                                    <Border Classes="pawly-slice-badge" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ActiveLibrary.EntryCountText, FallbackValue=''}"
+                                                   FontSize="11.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PawlySliceBadgeText}" />
+                                    </Border>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding ActiveLibrary.DescriptionOrPlaceholder, FallbackValue=''}"
+                                           FontSize="13" Foreground="{DynamicResource PawlyTextSecondary}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <Button Classes="pawly-ghost"
+                                        Command="{Binding OpenEditLibraryEditorCommand}"
+                                        CommandParameter="{Binding ActiveLibrary}"
+                                        Content="{DynamicResource Loc.TmManager.EditLibrary}" />
+                                <Button Classes="pawly-ghost"
+                                        Command="{Binding ExportLibraryCommand}"
+                                        CommandParameter="{Binding ActiveLibrary}"
+                                        IsEnabled="{Binding !IsBusyPackageTransfer}"
+                                        Content="{DynamicResource Loc.TmManager.ExportPackage}" />
+                                <Button Classes="pawly-primary"
+                                        Command="{Binding OpenCreateEditorCommand}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <PathIcon Width="14" Height="14"
+                                                  Data="{DynamicResource PawlyIconPlus}" />
+                                        <TextBlock Text="{DynamicResource Loc.TmManager.NewEntry}" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 词条搜索过滤栏 -->
+                    <Border Classes="pawly-section">
+                        <Grid ColumnDefinitions="1.5*,*,*,Auto,Auto" ColumnSpacing="9">
+                            <TextBox Grid.Column="0" Text="{Binding Query}" Watermark="{DynamicResource Loc.TmManager.SearchEntriesPlaceholder}"
+                                     VerticalContentAlignment="Center" />
+                            <controls:LanguagePicker Grid.Column="1"
+                                                     UsageScope="Source"
+                                                     IncludeUnspecified="True"
+                                                     SelectedLanguage="{Binding SelectedFilterSourceLanguage, Mode=TwoWay}" />
+                            <controls:LanguagePicker Grid.Column="2"
+                                                     UsageScope="Target"
+                                                     IncludeUnspecified="True"
+                                                     SelectedLanguage="{Binding SelectedFilterTargetLanguage, Mode=TwoWay}" />
+                            <Button Grid.Column="3" Classes="pawly-primary" Command="{Binding RefreshCommand}"
+                                    IsEnabled="{Binding !IsLoading}" Content="{DynamicResource Loc.Common.Filter}" />
+                            <Button Grid.Column="4" Classes="pawly-ghost" Command="{Binding ClearFiltersCommand}"
+                                    Content="{DynamicResource Loc.Common.Clear}" />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Text="{Binding EntryCountText}" FontSize="14.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <Button Grid.Column="1" Classes="pawly-chip" Command="{Binding RefreshCommand}"
+                                    Content="{DynamicResource Loc.Common.Refresh}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Entries}" IsVisible="{Binding HasEntries}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:TmEntryViewModel">
+                                    <Border Classes="pawly-card" Padding="15,13">
+                                        <Grid ColumnDefinitions="Auto,*,1.5*,Auto" ColumnSpacing="14">
+                                            <StackPanel Grid.Column="0" Spacing="4" VerticalAlignment="Top">
+                                                <Border Classes="pawly-pill">
+                                                    <controls:LanguagePairBadge SourceLanguage="{Binding SourceLanguageOption}"
+                                                                                TargetLanguage="{Binding TargetLanguageOption}"
+                                                                                Compact="True"
+                                                                                LabelFontSize="11"
+                                                                                LabelForeground="{DynamicResource PawlyAccentBrush}"
+                                                                                ArrowForeground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                                <TextBlock Text="{Binding UsageCountText}" FontSize="11"
+                                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Spacing="5">
+                                                <TextBlock Text="{Binding SourceText}" TextWrapping="Wrap"
+                                                           FontSize="13" Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                <TextBlock Text="{Binding OriginText}" FontSize="11"
+                                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Spacing="5">
+                                                <TextBlock Text="{Binding TargetText}" TextWrapping="Wrap"
+                                                           FontSize="13" Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                <TextBlock Text="{Binding UpdatedAtText}" FontSize="11"
+                                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6"
+                                                        VerticalAlignment="Center">
+                                                <Button Classes="pawly-chip" Command="{Binding $parent[ItemsControl].DataContext.OpenEditEditorCommand}"
+                                                        CommandParameter="{Binding}" Content="{DynamicResource Loc.Common.Edit}" />
+                                                <Button Classes="pawly-danger-ghost" Command="{Binding $parent[ItemsControl].DataContext.RequestDeleteCommand}"
+                                                        CommandParameter="{Binding}" Content="{DynamicResource Loc.Common.Delete}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border Classes="pawly-card" Padding="40" IsVisible="{Binding !HasEntries}">
+                            <StackPanel HorizontalAlignment="Center" Spacing="9">
+                                <TextBlock Text="{DynamicResource Loc.TmManager.EmptyEntriesTitle}" FontSize="16" FontWeight="SemiBold"
+                                           HorizontalAlignment="Center" Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.TmManager.EmptyEntriesHint}"
+                                           FontSize="13" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 词条新建/编辑弹窗 -->
+        <Grid Classes="pawly-modal-backdrop" IsVisible="{Binding IsEditorOpen}" Background="{DynamicResource PawlyOverlayBackdrop}">
+            <Border Classes="pawly-card" Width="620" MaxWidth="650" Margin="24" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Spacing="4">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding EditorTitle}" FontSize="19" FontWeight="Bold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <Border Classes="pawly-pill" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ActiveLibraryDisplayName}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{DynamicResource Loc.TmManager.EditorHint}"
+                                       FontSize="12" Foreground="{DynamicResource PawlyTextSecondary}" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Classes="pawly-ghost" Padding="8,5"
+                                Command="{Binding CloseEditorCommand}">
+                            <PathIcon Width="14" Height="14" Foreground="{DynamicResource PawlyTextSecondary}"
+                                      Data="{DynamicResource PawlyIconClose}" />
+                        </Button>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="{DynamicResource Loc.TmManager.SourceLangLabel}" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <controls:LanguagePicker UsageScope="Source"
+                                                     SelectedLanguage="{Binding EditorSelectedSourceLanguage, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="{DynamicResource Loc.TmManager.TargetLangLabel}" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <controls:LanguagePicker UsageScope="Target"
+                                                     SelectedLanguage="{Binding EditorSelectedTargetLanguage, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBox Text="{Binding EditorSourceText}" Watermark="{DynamicResource Loc.TmManager.EditorSourcePlaceholder}" AcceptsReturn="True"
+                             TextWrapping="Wrap" MinHeight="75" />
+                    <TextBox Text="{Binding EditorTargetText}" Watermark="{DynamicResource Loc.TmManager.EditorTargetPlaceholder}" AcceptsReturn="True"
+                             TextWrapping="Wrap" MinHeight="75" />
+                    <TextBox Text="{Binding EditorOrigin}" Watermark="{DynamicResource Loc.TmManager.EditorOriginPlaceholder}" />
+                    <Border IsVisible="{Binding HasEditorError}" Background="{DynamicResource PawlyDangerSoftBrush}"
+                            BorderBrush="{DynamicResource PawlyDangerBorderBrush}" BorderThickness="1"
+                            CornerRadius="2" Padding="10">
+                        <TextBlock Text="{Binding EditorErrorMessage}" Foreground="{DynamicResource PawlyDangerBrush}"
+                                   TextWrapping="Wrap" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="9">
+                        <Button Classes="pawly-ghost" Command="{Binding CloseEditorCommand}" Content="{DynamicResource Loc.Common.Cancel}" />
+                        <Button Classes="pawly-primary" Command="{Binding SaveEditorCommand}"
+                                IsEnabled="{Binding !IsSaving}" Content="{DynamicResource Loc.TmManager.SaveEntry}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 词条删除二次确认弹窗 -->
+        <Grid Classes="pawly-modal-backdrop" IsVisible="{Binding IsDeleteDialogOpen}" Background="{DynamicResource PawlyOverlayBackdrop}">
+            <Border Classes="pawly-card" MaxWidth="440" Margin="24" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="15">
+                    <TextBlock Text="{DynamicResource Loc.TmManager.DeleteEntryTitle}" FontSize="18" FontWeight="Bold"
+                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                    <TextBlock Text="{Binding PendingDeleteEntry.SourceText, FallbackValue=''}"
+                               TextWrapping="Wrap" Foreground="{DynamicResource PawlyTextSecondary}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="9">
+                        <Button Classes="pawly-ghost" Command="{Binding CancelDeleteCommand}" Content="{DynamicResource Loc.Common.Cancel}" />
+                        <Button Classes="pawly-danger" Command="{Binding ConfirmDeleteCommand}"
+                                IsEnabled="{Binding !IsDeleting}" Content="{DynamicResource Loc.Common.ConfirmDelete}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 库包新建/编辑弹窗 -->
+        <Grid Classes="pawly-modal-backdrop" IsVisible="{Binding IsLibraryEditorOpen}" Background="{DynamicResource PawlyOverlayBackdrop}">
+            <Border Classes="pawly-card" Width="540" MaxWidth="580" Margin="24" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="{Binding LibraryEditorTitle}" FontSize="19" FontWeight="Bold"
+                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                        <Button Grid.Column="1" Classes="pawly-ghost" Padding="8,5"
+                                Command="{Binding CloseLibraryEditorCommand}">
+                            <PathIcon Width="14" Height="14" Foreground="{DynamicResource PawlyTextSecondary}"
+                                      Data="{DynamicResource PawlyIconClose}" />
+                        </Button>
+                    </Grid>
+                    <TextBox Text="{Binding LibraryEditorName}" Watermark="{DynamicResource Loc.TmManager.LibraryNamePlaceholder}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="{DynamicResource Loc.TmManager.OptionalSourceLangLabel}" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <controls:LanguagePicker IncludeUnspecified="True"
+                                                     UsageScope="Source"
+                                                     SelectedLanguage="{Binding LibraryEditorSelectedSourceLanguage, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                            <TextBlock Text="{DynamicResource Loc.TmManager.OptionalTargetLangLabel}" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <controls:LanguagePicker IncludeUnspecified="True"
+                                                     UsageScope="Target"
+                                                     SelectedLanguage="{Binding LibraryEditorSelectedTargetLanguage, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBox Text="{Binding LibraryEditorDescription}" Watermark="{DynamicResource Loc.TmManager.LibraryDescPlaceholder}"
+                             AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" />
+                    <Border IsVisible="{Binding HasLibraryEditorError}" Background="{DynamicResource PawlyDangerSoftBrush}"
+                            BorderBrush="{DynamicResource PawlyDangerBorderBrush}" BorderThickness="1"
+                            CornerRadius="2" Padding="10">
+                        <TextBlock Text="{Binding LibraryEditorErrorMessage}" Foreground="{DynamicResource PawlyDangerBrush}"
+                                   TextWrapping="Wrap" />
+                    </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="9">
+                        <Button Classes="pawly-ghost" Command="{Binding CloseLibraryEditorCommand}" Content="{DynamicResource Loc.Common.Cancel}" />
+                        <Button Classes="pawly-primary" Command="{Binding SaveLibraryEditorCommand}"
+                                IsEnabled="{Binding !IsSavingLibrary}" Content="{DynamicResource Loc.TmManager.SaveLibrary}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 库包删除二次确认弹窗 -->
+        <Grid Classes="pawly-modal-backdrop" IsVisible="{Binding IsLibraryDeleteDialogOpen}" Background="{DynamicResource PawlyOverlayBackdrop}">
+            <Border Classes="pawly-card" MaxWidth="440" Margin="24" Padding="24"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Spacing="15">
+                    <TextBlock Text="{DynamicResource Loc.TmManager.DeleteLibraryTitle}" FontSize="18" FontWeight="Bold"
+                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                    <TextBlock Text="{Binding DeleteLibraryConfirmText}"
+                               TextWrapping="Wrap" Foreground="{DynamicResource PawlyTextSecondary}" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="9">
+                        <Button Classes="pawly-ghost" Command="{Binding CancelDeleteLibraryCommand}" Content="{DynamicResource Loc.Common.Cancel}" />
+                        <Button Classes="pawly-danger" Command="{Binding ConfirmDeleteLibraryCommand}"
+                                IsEnabled="{Binding !IsDeletingLibrary}" Content="{DynamicResource Loc.Common.ConfirmDelete}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

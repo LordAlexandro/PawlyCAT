@@ -1,0 +1,299 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             xmlns:controls="using:PawlyCAT.Desktop.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="720"
+             d:DesignHeight="280"
+             x:Class="PawlyCAT.Desktop.Views.SegmentInputToolView"
+             x:DataType="vm:SegmentInputDockableViewModel"
+             KeyDown="OnPanelKeyDown">
+    <UserControl.Styles>
+        <Style Selector="controls|TermHighlightedTextBlock.txt-mono">
+            <Setter Property="FontFamily" Value="{StaticResource PawlyMonoFontFamily}" />
+        </Style>
+        <Style Selector="TextBox.txt-mono">
+            <Setter Property="FontFamily" Value="{StaticResource PawlyMonoFontFamily}" />
+        </Style>
+    </UserControl.Styles>
+    <Border Background="{DynamicResource PawlyWindowBackground}" Padding="10">
+        <Grid>
+        <!-- 未选中译段时的引导状态 -->
+        <Border Classes="pawly-card"
+                Padding="24"
+                IsVisible="{Binding Workspace.SelectedSegment, Converter={x:Static ObjectConverters.IsNull}}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+                <PathIcon Width="24"
+                          Height="24"
+                          HorizontalAlignment="Center"
+                          Foreground="{DynamicResource PawlyTextMuted}"
+                          Data="{DynamicResource PawlyIconEdit}" />
+                <TextBlock Text="{DynamicResource Loc.Editor.InputEmptyTitle}"
+                           FontSize="13.5"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                <TextBlock Text="{DynamicResource Loc.Editor.InputEmptyHint}"
+                           FontSize="12"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextMuted}" />
+            </StackPanel>
+        </Border>
+
+        <!-- 选中译段后的输入与元信息卡片 -->
+        <Border Classes="pawly-card"
+                Padding="12,9"
+                ClipToBounds="True"
+                IsVisible="{Binding Workspace.SelectedSegment, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="7">
+                <!-- 第 1 行：精简操作栏（移除已迁至表格的序号/状态/位置徽章，仅保留未保存提示与快捷按钮） -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8" VerticalAlignment="Center">
+                    <Border Grid.Column="0"
+                            Classes="pawly-amber-pill"
+                            Padding="6,2"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding Workspace.SelectedSegment.HasUnsavedEdits, FallbackValue=False}">
+                        <TextBlock Text="{DynamicResource Loc.Editor.UnsavedBadge}"
+                                   FontSize="10.5"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PawlyWarningBrush}" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                Spacing="5"
+                                VerticalAlignment="Center">
+                        <Button Classes="pawly-ghost"
+                                MinHeight="24"
+                                Height="24"
+                                Padding="7,0"
+                                FontSize="11"
+                                VerticalContentAlignment="Center"
+                                Focusable="False"
+                                Click="OnCopySourceClick"
+                                ToolTip.Tip="{DynamicResource Loc.Editor.CopySourceTooltip}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <PathIcon Width="11" Height="11"
+                                          Foreground="{DynamicResource PawlyTextSecondary}"
+                                          Data="{DynamicResource PawlyIconCopy}" />
+                                <TextBlock Text="{DynamicResource Loc.Editor.CopySource}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button Classes="pawly-ghost"
+                                MinHeight="24"
+                                Height="24"
+                                Padding="7,0"
+                                FontSize="11"
+                                VerticalContentAlignment="Center"
+                                Focusable="False"
+                                Click="OnFillSourceClick"
+                                ToolTip.Tip="{DynamicResource Loc.Editor.FillSourceTooltip}">
+                            <TextBlock Text="{DynamicResource Loc.Editor.FillSource}" VerticalAlignment="Center" />
+                        </Button>
+
+                        <Button Classes="pawly-primary"
+                                MinHeight="24"
+                                Height="24"
+                                Padding="9,0"
+                                FontSize="11"
+                                VerticalContentAlignment="Center"
+                                Command="{Binding Workspace.ConfirmSegmentButtonCommand}"
+                                CommandParameter="{Binding Workspace.SelectedSegment}"
+                                IsEnabled="{Binding !Workspace.SelectedSegment.IsSaving, FallbackValue=True}"
+                                ToolTip.Tip="{DynamicResource Loc.Editor.ConfirmAndNextTooltip}">
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <PathIcon Width="11" Height="11"
+                                          Data="{DynamicResource PawlyIconCheck}" />
+                                <TextBlock Text="{DynamicResource Loc.Editor.ConfirmAndNext}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 第 2 行：格式标签 Chips 与缺失警告（有标签时展开） -->
+                <StackPanel Grid.Row="1"
+                            Spacing="6"
+                            IsVisible="{Binding Workspace.SelectedSegment.ShowTagAssistance, FallbackValue=False}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0"
+                                   Text="{DynamicResource Loc.Editor.FormatTags}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyTextMuted}" />
+                        <ItemsControl Grid.Column="1"
+                                      ItemsSource="{Binding Workspace.SelectedSegment.SourceTags, FallbackValue={x:Null}}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Button Classes="pawly-chip"
+                                            Content="{Binding}"
+                                            FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                            Padding="7,2"
+                                            Margin="0,0,5,3"
+                                            FontSize="11"
+                                            Focusable="False"
+                                            Click="OnInsertTagClick"
+                                            ToolTip.Tip="{DynamicResource Loc.Editor.InsertTagTooltip}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+
+                    <Border IsVisible="{Binding Workspace.SelectedSegment.HasTagWarning, FallbackValue=False}"
+                            Padding="9,5"
+                            CornerRadius="7"
+                            Background="{DynamicResource PawlyWarningSoftBrush}"
+                            BorderBrush="{DynamicResource PawlyTbTagBorder}"
+                            BorderThickness="1">
+                        <TextBlock Text="{Binding Workspace.SelectedSegment.TagWarningText, FallbackValue=''}"
+                                   FontSize="11.5"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource PawlyWarningBrush}" />
+                    </Border>
+                </StackPanel>
+
+                <!-- 第 3 行：隐藏标签映射冲突提示 + 可折叠原文参考 + 主译文编辑区 -->
+                <Grid Grid.Row="2" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8">
+                    <!-- 隐藏标签编辑映射歧义/阻止静默丢弃提示条 -->
+                    <Border x:Name="HiddenTagConflictBanner"
+                            Grid.Row="0"
+                            IsVisible="{Binding Workspace.SelectedSegment.HasHiddenMappingConflict, FallbackValue=False}"
+                            Padding="10,8"
+                            CornerRadius="2"
+                            Background="{DynamicResource PawlyWarningSoftBrush}"
+                            BorderBrush="{DynamicResource PawlyTbTagBorder}"
+                            BorderThickness="1">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <TextBlock Grid.Column="0"
+                                       Text="{Binding Workspace.SelectedSegment.HiddenMappingConflictMessage, FallbackValue=''}"
+                                       FontSize="11.5"
+                                       LineHeight="16"
+                                       TextWrapping="Wrap"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource PawlyWarningBrush}" />
+                            <StackPanel Grid.Column="1"
+                                        Orientation="Horizontal"
+                                        Spacing="6"
+                                        VerticalAlignment="Center">
+                                <Button x:Name="ConflictShowTagsButton"
+                                        Classes="pawly-primary"
+                                        Padding="9,4"
+                                        FontSize="11.5"
+                                        Command="{Binding Workspace.ShowFormatTagsTemporarilyCommand}"
+                                        Content="{DynamicResource Loc.Editor.SwitchShowTagsBtn}" />
+                                <Button x:Name="ConflictRevertButton"
+                                        Classes="pawly-ghost"
+                                        Padding="9,4"
+                                        FontSize="11.5"
+                                        Command="{Binding Workspace.RevertSelectedHiddenMappingConflictCommand}"
+                                        Content="{DynamicResource Loc.Editor.RevertUnmappedEditBtn}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 切换显示标签后保留的未映射草稿提示条（防止丢失用户输入） -->
+                    <Border x:Name="PendingHiddenDraftBanner"
+                            Grid.Row="1"
+                            IsVisible="{Binding Workspace.SelectedSegment.HasPendingHiddenDraft, FallbackValue=False}"
+                            Padding="10,7"
+                            CornerRadius="2"
+                            Background="{DynamicResource PawlyAccentSoftBrush}"
+                            BorderBrush="{DynamicResource PawlyAccentBorderBrush}"
+                            BorderThickness="1">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="{DynamicResource Loc.Editor.PendingHiddenDraftTitle}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyAccentBrush}" />
+                                <TextBlock Text="{Binding Workspace.SelectedSegment.PendingHiddenDraftText, FallbackValue=''}"
+                                           FontSize="12"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                            </StackPanel>
+                            <Button Grid.Column="1"
+                                    Classes="pawly-ghost"
+                                    Padding="8,4"
+                                    FontSize="11"
+                                    VerticalAlignment="Center"
+                                    Command="{Binding Workspace.DismissSelectedPendingHiddenDraftCommand}"
+                                    Content="{DynamicResource Loc.Common.Close}" />
+                        </Grid>
+                    </Border>
+
+                    <!-- 可折叠紧凑原文参考 -->
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="9,6">
+                        <StackPanel Spacing="4">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                <TextBlock Grid.Column="0"
+                                           Text="{DynamicResource Loc.Editor.SourceReferenceHeader}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                                <ToggleButton x:Name="SourceExpandToggle"
+                                              Grid.Column="1"
+                                              IsChecked="True"
+                                              Background="Transparent"
+                                              BorderThickness="0"
+                                              Padding="6,1"
+                                              FontSize="11"
+                                              Cursor="Hand"
+                                              Foreground="{DynamicResource PawlyAccentBrush}"
+                                              ToolTip.Tip="{DynamicResource Loc.Editor.ToggleSourceExpandTooltip}"
+                                              Content="{DynamicResource Loc.Editor.ToggleSourceExpand}" />
+                            </Grid>
+
+                            <ScrollViewer MaxHeight="48"
+                                          HorizontalScrollBarVisibility="Disabled"
+                                          VerticalScrollBarVisibility="Auto"
+                                          IsVisible="{Binding #SourceExpandToggle.IsChecked}">
+                                <controls:TermHighlightedTextBlock x:Name="DetailSourceTextBlock"
+                                                                   Classes.txt-mono="{Binding Workspace.UseTxtMonospaceFont}"
+                                                                   HighlightedRuns="{Binding Workspace.SelectedSegment.HighlightedSourceRuns, FallbackValue={x:Null}}"
+                                                                   FontSize="12.5"
+                                                                   LineHeight="18"
+                                                                   TextWrapping="Wrap"
+                                                                   Foreground="{DynamicResource PawlyTextPrimary}"
+                                                                   PointerReleased="OnSourceTextBlockPointerReleased"
+                                                                   PropertyChanged="OnSourceTextBlockPropertyChanged" />
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 主译文输入框（ClipToBounds 防止窄矮窗格下反向覆盖原文参考区） -->
+                    <Border Grid.Row="3" ClipToBounds="True" MinHeight="40">
+                        <TextBox x:Name="TargetTextBox"
+                                 Classes.txt-mono="{Binding Workspace.UseTxtMonospaceFont}"
+                                 Text="{Binding Workspace.SelectedSegment.EditorTargetText, Mode=TwoWay, FallbackValue=''}"
+                                 AcceptsReturn="False"
+                                 TextWrapping="Wrap"
+                                 MinHeight="38"
+                                 FontSize="13"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 Watermark="{DynamicResource Loc.Editor.TargetPlaceholder}"
+                                 VerticalAlignment="Stretch"
+                                 VerticalContentAlignment="Top"
+                                 PropertyChanged="OnTargetTextBoxPropertyChanged"
+                                 LostFocus="OnTargetTextBoxLostFocus"
+                                 KeyDown="OnTargetTextBoxKeyDown" />
+                    </Border>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+    </Border>
+</UserControl>

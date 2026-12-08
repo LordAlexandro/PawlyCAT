@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             mc:Ignorable="d"
+             d:DesignWidth="960"
+             d:DesignHeight="700"
+             x:Class="PawlyCAT.Desktop.Views.ModulePlaceholderView"
+             x:DataType="vm:ModulePlaceholderViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="32,28,32,40"
+                    MaxWidth="960"
+                    HorizontalAlignment="Stretch"
+                    Spacing="20">
+
+            <!-- 顶部模块规划主卡 -->
+            <Border Classes="pawly-card" Padding="28">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
+                    <Border Grid.Column="0"
+                            Width="58"
+                            Height="58"
+                            CornerRadius="2"
+                            Background="{DynamicResource PawlyAccentSoftBrush}"
+                            BorderBrush="{DynamicResource PawlyAccentBorderBrush}"
+                            BorderThickness="1"
+                            VerticalAlignment="Top">
+                        <PathIcon Width="28"
+                                  Height="28"
+                                  Foreground="{DynamicResource PawlyAccentBrush}"
+                                  Data="{Binding IconGeometry}" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Spacing="10">
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource PawlyTextPrimary}"
+                                       Margin="0,0,12,4"
+                                       VerticalAlignment="Center" />
+
+                            <Border Classes="pawly-slice-badge" Margin="0,0,8,4">
+                                <TextBlock Text="{Binding SliceBadge}"
+                                           FontSize="12"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlySliceBadgeText}" />
+                            </Border>
+
+                            <Border Classes="pawly-subtle-pill" Margin="0,0,0,4">
+                                <TextBlock Text="{DynamicResource Loc.Placeholder.BlueprintModule}"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </Border>
+                        </WrapPanel>
+
+                        <TextBlock Text="{Binding Subtitle}"
+                                   FontSize="14.5"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource PawlyTextPrimary}"
+                                   TextWrapping="Wrap" />
+
+                        <TextBlock Text="{Binding BlueprintSummary}"
+                                   FontSize="13.5"
+                                   LineHeight="20"
+                                   Foreground="{DynamicResource PawlyTextSecondary}"
+                                   TextWrapping="Wrap" />
+
+                        <StackPanel Orientation="Horizontal"
+                                    Spacing="10"
+                                    Margin="0,8,0,0">
+                            <Button Classes="pawly-primary"
+                                    Command="{Binding PrimaryActionCommand}"
+                                    Content="{Binding PrimaryActionLabel}" />
+
+                            <Button Classes="pawly-ghost"
+                                    IsVisible="{Binding HasSecondaryAction}"
+                                    Command="{Binding SecondaryActionCommand}"
+                                    Content="{Binding SecondaryActionLabel}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 规划能力清单 -->
+            <StackPanel Spacing="12">
+                <TextBlock Text="{DynamicResource Loc.Placeholder.PlannedCapabilities}"
+                           FontSize="15"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource PawlyTextPrimary}" />
+
+                <ItemsControl ItemsSource="{Binding PlannedCapabilities}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="10" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ModuleCapabilityItem">
+                            <Border Classes="pawly-card" Padding="18,16">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                                    <Border Grid.Column="0"
+                                            Width="28"
+                                            Height="28"
+                                            CornerRadius="2"
+                                            Background="{DynamicResource PawlySubtleSurface}"
+                                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                            BorderThickness="1"
+                                            VerticalAlignment="Top">
+                                        <PathIcon Width="14"
+                                                  Height="14"
+                                                  Foreground="{DynamicResource PawlyAccentBrush}"
+                                                  Data="{DynamicResource PawlyIconCheck}" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" Spacing="4">
+                                        <TextBlock Text="{Binding Title}"
+                                                   FontSize="14.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                                        <TextBlock Text="{Binding Detail}"
+                                                   FontSize="13"
+                                                   Foreground="{DynamicResource PawlyTextSecondary}"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

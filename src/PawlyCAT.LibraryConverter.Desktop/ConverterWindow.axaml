@@ -1,0 +1,217 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:imaging="using:Avalonia.Media.Imaging"
+        x:Class="PawlyCAT.LibraryConverter.Desktop.ConverterWindow"
+        Title="{StaticResource WindowTitle}"
+        Icon="avares://PawlyCAT.LibraryConverter.Desktop/Assets/pawlycat-app-logo.ico"
+        Width="1000" Height="700" MinWidth="760" MinHeight="570"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource PawlyWindowBackground}"
+        FontFamily="{StaticResource PawlyFontFamily}" FontSize="13"
+        Foreground="{DynamicResource PawlyTextPrimary}"
+        DragDrop.AllowDrop="True">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <imaging:Bitmap x:Key="ConverterWordmark">avares://PawlyCAT.LibraryConverter.Desktop/Assets/pawlycat-wordmark-hd.png</imaging:Bitmap>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <imaging:Bitmap x:Key="ConverterWordmark">avares://PawlyCAT.LibraryConverter.Desktop/Assets/pawlycat-wordmark-hd-dark.png</imaging:Bitmap>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Height="{StaticResource PawlyTopBarHeight}"
+                Background="{DynamicResource PawlyHeaderBackground}"
+                BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="16" Margin="24,0">
+                <Image Source="{DynamicResource ConverterWordmark}" Width="112" Height="26"
+                       Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality"
+                       AutomationProperties.Name="PawlyCAT" />
+                <Border x:Name="ModuleDivider" Grid.Column="1" VerticalAlignment="Center" Width="1" Height="18" IsVisible="False"
+                        Background="{DynamicResource PawlyBorderBrush}" />
+                <TextBlock x:Name="ModuleTitle" Grid.Column="2" Text="{StaticResource Title}" FontWeight="SemiBold"
+                           VerticalAlignment="Center" IsVisible="False" />
+                <Button x:Name="ThemeButton" Grid.Column="3" Classes="quiet" VerticalAlignment="Center" Click="ThemeClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path x:Name="ThemeIcon" Classes="icon" Data="{StaticResource PawlyIconSun}" Width="14" Height="14" />
+                        <TextBlock x:Name="ThemeName" Text="{StaticResource ThemeSystem}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <Panel Grid.Row="1">
+            <ScrollViewer x:Name="StartView" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel MaxWidth="620" Margin="28,40" Spacing="12">
+                    <TextBlock Text="{StaticResource Title}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Text="{StaticResource Intro}" Classes="hint" />
+                    <Border x:Name="StartDropTarget" Classes="drop-target" Margin="0,10,0,0"
+                            BorderBrush="{DynamicResource PawlyBorderVariantBrush}" BorderThickness="1"
+                            CornerRadius="{StaticResource PawlyCardRadius}"
+                            Background="{DynamicResource PawlySurfaceBackground}" Padding="24,28">
+                        <StackPanel HorizontalAlignment="Center" Spacing="10">
+                            <Path Classes="icon" Data="{StaticResource PawlyIconProjects}" Width="24" Height="24" />
+                            <TextBlock Text="{StaticResource DropTitle}" FontSize="17" FontWeight="SemiBold" TextAlignment="Center" />
+                            <TextBlock Text="{StaticResource DropHint}" Classes="hint" TextAlignment="Center" />
+                            <Button x:Name="BrowseButton" Classes="primary" Content="{StaticResource OpenInput}"
+                                    HorizontalAlignment="Center" Margin="0,3,0,0" Click="BrowseClicked" />
+                        </StackPanel>
+                    </Border>
+                    <Expander x:Name="PathExpander" Header="{StaticResource PastePath}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="0,6,0,2">
+                            <TextBox x:Name="InputPath" Watermark="{StaticResource PathHint}"
+                                     AutomationProperties.Name="{StaticResource SourceFile}"
+                                     TextChanged="InputPathChanged" KeyDown="InputPathKeyDown" />
+                            <Button x:Name="InspectButton" Grid.Column="1" Content="{StaticResource Inspect}" Click="InspectClicked" />
+                        </Grid>
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid x:Name="WorkView" RowDefinitions="Auto,*" IsVisible="False">
+                <Border x:Name="FileBar" Classes="drop-target" Padding="24,12"
+                        Background="{DynamicResource PawlyHeaderBackground}"
+                        BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                        <Path Classes="icon" Data="{StaticResource PawlyIconProjects}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock x:Name="FileName" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="DetectedFormat" Classes="meta mono" />
+                        </StackPanel>
+                        <Button x:Name="RefreshButton" Grid.Column="2" Content="{StaticResource Inspect}" Click="RefreshClicked" IsVisible="False" />
+                        <Button x:Name="ChangeButton" Grid.Column="3" Content="{StaticResource ChangeInput}" Click="BrowseClicked" />
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="1" ColumnDefinitions="278,*">
+                    <Border Background="{DynamicResource PawlySidebarBackground}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,0,1,0">
+                        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="Inputs" Spacing="12" Margin="24,20">
+                                <TextBlock Text="{StaticResource LanguageSettings}" Classes="section" />
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{StaticResource Source}" Classes="hint" />
+                                    <ComboBox x:Name="SourceLanguage" HorizontalAlignment="Stretch"
+                                              AutomationProperties.Name="{StaticResource Source}"
+                                              PlaceholderText="{StaticResource ChooseLanguage}" SelectionChanged="LanguageChanged" />
+                                </StackPanel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="{StaticResource Target}" Classes="hint" />
+                                    <ComboBox x:Name="TargetLanguage" HorizontalAlignment="Stretch"
+                                              AutomationProperties.Name="{StaticResource Target}"
+                                              PlaceholderText="{StaticResource ChooseLanguage}" SelectionChanged="LanguageChanged" />
+                                </StackPanel>
+                                <Border Background="{DynamicResource PawlyBorderBrush}" Height="1" Margin="0,4" />
+                                <Expander x:Name="MappingExpander" Header="{StaticResource Advanced}">
+                                    <StackPanel Spacing="8" Margin="0,8,0,0">
+                                        <TextBlock Text="{StaticResource OutputPairHint}" Classes="hint" FontSize="12" />
+                                        <TextBox x:Name="OutputSource" Watermark="{StaticResource OutputSource}"
+                                                 AutomationProperties.Name="{StaticResource OutputSource}" TextChanged="MappingChanged" />
+                                        <TextBox x:Name="OutputTarget" Watermark="{StaticResource OutputTarget}"
+                                                 AutomationProperties.Name="{StaticResource OutputTarget}" TextChanged="MappingChanged" />
+                                        <Button x:Name="ApplyMappingButton" Content="{StaticResource ApplyMapping}" Click="InspectClicked" />
+                                    </StackPanel>
+                                </Expander>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+
+                    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto" Margin="24,20,24,16" RowSpacing="10">
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="ReviewHeading" Text="{StaticResource ReviewTitle}" Classes="section" />
+                            <TextBlock x:Name="ReviewSummary" Classes="meta" IsVisible="False" />
+                        </StackPanel>
+                        <TextBlock x:Name="ReviewPrompt" Grid.Row="1" Text="{StaticResource ReviewWaiting}" Classes="hint" />
+                        <TabControl x:Name="ReviewTabs" Grid.Row="2" IsVisible="False">
+                            <TabItem x:Name="ConflictTab" Header="{StaticResource Conflicts}">
+                                <Grid RowDefinitions="Auto,*">
+                                    <Border x:Name="ConflictHeader" Padding="0,7"
+                                            BorderThickness="0,0,0,1" BorderBrush="{DynamicResource PawlyBorderBrush}">
+                                        <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                            <TextBlock Text="{StaticResource ConflictSource}" Classes="meta" />
+                                            <TextBlock Grid.Column="1" Text="{StaticResource ConflictTarget}" Classes="meta" />
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock x:Name="NoConflicts" Grid.Row="1" Text="{StaticResource NoConflicts}"
+                                               Classes="hint" Margin="0,10,0,0" />
+                                    <ListBox x:Name="ConflictList" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                                             IsVisible="False" AutomationProperties.Name="{StaticResource Conflicts}"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                                                        <SelectableTextBlock Text="{Binding Source}" TextWrapping="Wrap" MaxHeight="72"
+                                                                             ToolTip.Tip="{Binding Source}" VerticalAlignment="Center" />
+                                                        <ComboBox Grid.Column="1" ItemsSource="{Binding Candidates}"
+                                                                  SelectedItem="{Binding Selected, Mode=TwoWay}"
+                                                                  AutomationProperties.Name="{Binding Source}"
+                                                                  HorizontalAlignment="Stretch" MaxDropDownHeight="280"
+                                                                  PlaceholderText="{StaticResource ChooseTranslation}">
+                                                            <ComboBox.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <TextBlock Text="{Binding Target}" TextWrapping="Wrap"
+                                                                               ToolTip.Tip="{Binding RecordLabels}" MaxWidth="380" />
+                                                                </DataTemplate>
+                                                            </ComboBox.ItemTemplate>
+                                                        </ComboBox>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </TabItem>
+                            <TabItem x:Name="IssueTab" Header="{StaticResource Issues}">
+                                <Grid>
+                                    <TextBlock x:Name="NoIssues" Text="{StaticResource NoIssues}" Classes="hint" Margin="0,10,0,0" />
+                                    <ListBox x:Name="IssueList" Background="Transparent" BorderThickness="0" IsVisible="False"
+                                             AutomationProperties.Name="{StaticResource Issues}"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                                    <StackPanel Spacing="3">
+                                                        <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                                                        <TextBlock Text="{Binding Records}" Classes="hint" FontSize="12" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </TabItem>
+                        </TabControl>
+                        <Border x:Name="SkipSection" Grid.Row="3" IsVisible="False" Padding="0,6,0,0"
+                                BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0">
+                            <CheckBox x:Name="AllowSkips" Content="{StaticResource AllowSkips}" IsCheckedChanged="SkipApprovalChanged" />
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Grid>
+
+            <ProgressBar x:Name="BusyProgress" IsVisible="False" IsIndeterminate="True"
+                         Height="2" VerticalAlignment="Top" Focusable="False" />
+        </Panel>
+
+        <Border Grid.Row="2" Padding="24,10" Background="{DynamicResource PawlyHeaderBackground}"
+                BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <SelectableTextBlock x:Name="StatusText" Text="{StaticResource InitialOutput}"
+                                         Foreground="{DynamicResource PawlyTextSecondary}"
+                                         TextWrapping="Wrap" MaxHeight="48" AutomationProperties.LiveSetting="Polite" />
+                    <TextBlock x:Name="DestinationText" Classes="meta" IsVisible="False" />
+                </StackPanel>
+                <Button x:Name="CancelButton" Grid.Column="1" Content="{StaticResource Cancel}" Click="CancelClicked" IsVisible="False" />
+                <Button x:Name="ReportButton" Grid.Column="2" Content="{StaticResource SaveReport}" IsVisible="False" Click="SaveReportClicked" />
+                <Button x:Name="ExportButton" Grid.Column="3" Content="{StaticResource Export}" Classes="primary"
+                        IsVisible="False" Click="ExportClicked" />
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

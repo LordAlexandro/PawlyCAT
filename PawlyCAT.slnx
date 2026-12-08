@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PawlyCAT.Cli/PawlyCAT.Cli.csproj" />
+    <Project Path="src/PawlyCAT.Core/PawlyCAT.Core.csproj" />
+    <Project Path="src/PawlyCAT.Desktop/PawlyCAT.Desktop.csproj" />
+    <Project Path="src/PawlyCAT.LibraryConverter/PawlyCAT.LibraryConverter.csproj" />
+    <Project Path="src/PawlyCAT.LibraryConverter.Desktop/PawlyCAT.LibraryConverter.Desktop.csproj" />
+    <Project Path="src/PawlyCAT.Updater/PawlyCAT.Updater.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PawlyCAT.Tests/PawlyCAT.Tests.csproj" />
+  </Folder>
+</Solution>

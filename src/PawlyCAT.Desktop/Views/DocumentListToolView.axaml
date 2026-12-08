@@ -1,0 +1,183 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             mc:Ignorable="d"
+             d:DesignWidth="300"
+             d:DesignHeight="620"
+             x:Class="PawlyCAT.Desktop.Views.DocumentListToolView"
+             x:DataType="vm:DocumentListToolViewModel">
+    <Border Background="{DynamicResource PawlyWindowBackground}" Padding="10">
+        <Grid RowDefinitions="Auto,*">
+            <!-- 顶部工具栏：紧凑标题 + 纯加号导入图标按钮 + 刷新图标按钮 -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" Margin="2,0,0,10">
+                <TextBlock Grid.Column="0"
+                           Text="{DynamicResource Loc.Workspace.DocsHeader}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextSecondary}" />
+
+                <Button Grid.Column="1"
+                        Classes="pawly-primary"
+                        MinWidth="24"
+                        MinHeight="24"
+                        Width="24"
+                        Height="24"
+                        Padding="0"
+                        CornerRadius="2"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        Command="{Binding Workspace.ImportDocumentCommand}"
+                        IsEnabled="{Binding !Workspace.IsBusyFileOperation}"
+                        ToolTip.Tip="{DynamicResource Loc.Workspace.ImportDocTooltip}">
+                    <PathIcon Width="12"
+                              Height="12"
+                              Data="{DynamicResource PawlyIconPlus}" />
+                </Button>
+
+                <Button Grid.Column="2"
+                        Classes="pawly-ghost"
+                        MinWidth="24"
+                        MinHeight="24"
+                        Width="24"
+                        Height="24"
+                        Padding="0"
+                        CornerRadius="2"
+                        HorizontalContentAlignment="Center"
+                        VerticalContentAlignment="Center"
+                        Command="{Binding Workspace.RefreshDocumentsCommand}"
+                        IsEnabled="{Binding !Workspace.IsLoadingDocuments}"
+                        ToolTip.Tip="{DynamicResource Loc.Workspace.RefreshDocsTooltip}">
+                    <PathIcon Width="12"
+                              Height="12"
+                              Foreground="{DynamicResource PawlyTextSecondary}"
+                              Data="{DynamicResource PawlyIconRefresh}" />
+                </Button>
+            </Grid>
+
+            <!-- 文档列表体 -->
+            <Grid Grid.Row="1">
+                <!-- 加载中 -->
+                <StackPanel VerticalAlignment="Center"
+                            HorizontalAlignment="Center"
+                            Spacing="10"
+                            IsVisible="{Binding Workspace.IsLoadingDocuments}">
+                    <ProgressBar IsIndeterminate="True" Width="130" />
+                    <TextBlock Text="{DynamicResource Loc.Workspace.LoadingDocs}"
+                               FontSize="12.5"
+                               HorizontalAlignment="Center"
+                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                </StackPanel>
+
+                <!-- 空状态 -->
+                <Border Classes="pawly-card"
+                        Padding="20"
+                        VerticalAlignment="Top"
+                        IsVisible="{Binding Workspace.ShowEmptyDocumentsState}">
+                    <StackPanel Spacing="10" HorizontalAlignment="Center">
+                        <PathIcon Width="26"
+                                  Height="26"
+                                  Foreground="{DynamicResource PawlyAccentBrush}"
+                                  Data="{DynamicResource PawlyIconDocument}" />
+                        <TextBlock Text="{DynamicResource Loc.Workspace.EmptyDocsTitle}"
+                                   FontSize="14.5"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                        <TextBlock Text="{DynamicResource Loc.Workspace.EmptyDocsHint}"
+                                   FontSize="12"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- 文档卡片列表（支持右键菜单操作） -->
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto"
+                              IsVisible="{Binding Workspace.HasDocuments}">
+                    <ItemsControl ItemsSource="{Binding Workspace.Documents}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DocumentItemViewModel">
+                                <Button Classes="pawly-doc-card"
+                                        Classes.active="{Binding IsSelected}"
+                                        Command="{Binding SelectCommand}"
+                                        CommandParameter="{Binding}">
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{DynamicResource Loc.Workspace.DocMenuSwitch}"
+                                                      Command="{Binding SelectCommand}"
+                                                      CommandParameter="{Binding}" />
+                                            <MenuItem Header="{DynamicResource Loc.Workspace.DocMenuExport}"
+                                                      Command="{Binding ExportCommand}"
+                                                      CommandParameter="{Binding}" />
+                                            <Separator />
+                                            <MenuItem Classes="danger"
+                                                      Header="{DynamicResource Loc.Workspace.DocMenuDelete}"
+                                                      Command="{Binding RequestDeleteCommand}"
+                                                      CommandParameter="{Binding}" />
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                    <StackPanel Spacing="7" Background="Transparent">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding Name}"
+                                                       FontSize="13.5"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource PawlyTextPrimary}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center"
+                                                       ToolTip.Tip="{Binding Name}" />
+
+                                            <StackPanel Grid.Column="1"
+                                                        Orientation="Horizontal"
+                                                        Spacing="4">
+                                                <Border Classes="pawly-slice-badge">
+                                                    <TextBlock Text="{Binding FormatBadge}"
+                                                               FontSize="10"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlySliceBadgeText}" />
+                                                </Border>
+                                                <Border Classes="pawly-slice-badge" IsVisible="{Binding IsTextBased}">
+                                                    <TextBlock Text="{Binding LineEndingBadge}"
+                                                               FontSize="10"
+                                                               Foreground="{DynamicResource PawlySliceBadgeText}" />
+                                                </Border>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <StackPanel Spacing="4">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding ProgressText}"
+                                                           FontSize="11.5"
+                                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding UpdatedAtDisplay}"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                                            </Grid>
+                                            <ProgressBar Minimum="0"
+                                                         Maximum="100"
+                                                         MinWidth="0"
+                                                         HorizontalAlignment="Stretch"
+                                                         Height="5"
+                                                         Value="{Binding ProgressPercent}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

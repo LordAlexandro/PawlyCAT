@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PawlyCAT.Desktop.Controls"
+             x:Class="PawlyCAT.Desktop.Controls.LanguagePairBadge"
+             x:Name="Root">
+    <Panel>
+        <StackPanel Orientation="Horizontal"
+                    Spacing="5"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding #Root.IsBothUnspecified}">
+            <PathIcon Width="12"
+                      Height="12"
+                      Foreground="{Binding #Root.ArrowForeground}"
+                      Data="{DynamicResource PawlyIconGlobe}" />
+            <TextBlock Text="{Binding #Root.EffectiveFallbackText}"
+                       FontSize="{Binding #Root.LabelFontSize}"
+                       FontWeight="SemiBold"
+                       Foreground="{Binding #Root.LabelForeground}"
+                       VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal"
+                    Spacing="4"
+                    VerticalAlignment="Center"
+                    IsVisible="{Binding !#Root.IsBothUnspecified}">
+            <controls:LanguageBadge Language="{Binding #Root.SourceLanguage}"
+                                    Compact="{Binding #Root.Compact}"
+                                    ShowText="{Binding #Root.ShowText}"
+                                    LabelFontSize="{Binding #Root.LabelFontSize}"
+                                    LabelForeground="{Binding #Root.LabelForeground}" />
+            <TextBlock Text="→"
+                       FontSize="{Binding #Root.LabelFontSize}"
+                       FontWeight="SemiBold"
+                       Foreground="{Binding #Root.ArrowForeground}"
+                       VerticalAlignment="Center" />
+            <controls:LanguageBadge Language="{Binding #Root.TargetLanguage}"
+                                    Compact="{Binding #Root.Compact}"
+                                    ShowText="{Binding #Root.ShowText}"
+                                    LabelFontSize="{Binding #Root.LabelFontSize}"
+                                    LabelForeground="{Binding #Root.LabelForeground}" />
+        </StackPanel>
+    </Panel>
+</UserControl>

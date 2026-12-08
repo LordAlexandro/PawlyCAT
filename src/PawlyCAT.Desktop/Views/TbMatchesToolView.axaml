@@ -1,0 +1,413 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             xmlns:controls="using:PawlyCAT.Desktop.Controls"
+             mc:Ignorable="d"
+             d:DesignWidth="340"
+             d:DesignHeight="660"
+             x:Class="PawlyCAT.Desktop.Views.TbMatchesToolView"
+             x:DataType="vm:TbMatchesDockableViewModel">
+    <Border Background="{DynamicResource PawlyWindowBackground}" Padding="10">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*">
+        <!-- 顶部概览与 + 添加术语入口 -->
+        <Border Grid.Row="0" Classes="pawly-card" Padding="11,10" Margin="0,0,0,8">
+            <StackPanel Spacing="6">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0"
+                               Text="{DynamicResource Loc.TbPanel.Title}"
+                               FontSize="14"
+                               FontWeight="Bold"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource PawlyTextPrimary}" />
+
+                    <Button Grid.Column="1"
+                            Classes="pawly-chip"
+                            Classes.active="{Binding Workspace.TbMatches.IsAddFormExpanded}"
+                            MinHeight="24"
+                            Height="24"
+                            Padding="8,0"
+                            FontSize="11"
+                            VerticalContentAlignment="Center"
+                            Focusable="False"
+                            Command="{Binding Workspace.TbMatches.ToggleAddFormCommand}"
+                            Content="{DynamicResource Loc.TbPanel.AddButton}"
+                            ToolTip.Tip="{DynamicResource Loc.TbPanel.AddButtonTooltip}" />
+                </Grid>
+
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Classes="pawly-pill" Margin="0,1,6,1" VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Loc.TbPanel.Badge}" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PawlyAccentBrush}" />
+                    </Border>
+                    <TextBlock Text="{Binding Workspace.TbMatches.MatchSummary}"
+                               FontSize="11.5"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                </WrapPanel>
+
+                <TextBlock Text="{Binding Workspace.TbMatches.CurrentSourceText}"
+                           MaxLines="2"
+                           TextWrapping="Wrap"
+                           TextTrimming="CharacterEllipsis"
+                           FontSize="12"
+                           Foreground="{DynamicResource PawlyTextPrimary}" />
+
+                <TextBlock Text="{DynamicResource Loc.TbPanel.ShortcutHint}"
+                           FontSize="10.5"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource PawlyTextMuted}" />
+            </StackPanel>
+        </Border>
+
+        <!-- 折叠/展开：+ 添加术语表单 -->
+        <Border Grid.Row="1"
+                Classes="pawly-card"
+                Padding="12"
+                Margin="0,0,0,8"
+                IsVisible="{Binding Workspace.TbMatches.IsAddFormExpanded}">
+            <StackPanel Spacing="8">
+                <TextBlock Text="{DynamicResource Loc.TbPanel.AddFormTitle}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource PawlyTextPrimary}" />
+
+                <StackPanel Spacing="4">
+                    <TextBlock Text="{DynamicResource Loc.TbPanel.TargetLibraryLabel}"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                    <ComboBox ItemsSource="{Binding Workspace.TbMatches.TargetLibraries}"
+                              SelectedItem="{Binding Workspace.TbMatches.SelectedTargetLibrary}"
+                              HorizontalAlignment="Stretch"
+                              IsEnabled="{Binding Workspace.TbMatches.HasTargetLibraries}"
+                              FontSize="12" />
+                    <Grid ColumnDefinitions="*,Auto"
+                          ColumnSpacing="6"
+                          IsVisible="{Binding Workspace.TbMatches.ShowTargetLibraryHint}">
+                        <TextBlock Grid.Column="0"
+                                   Text="{DynamicResource Loc.TbPanel.NoAutoSyncHint}"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyTextMuted}" />
+                        <Button Grid.Column="1"
+                                Classes="pawly-chip"
+                                Padding="7,2"
+                                FontSize="11"
+                                Command="{Binding Workspace.TbMatches.OpenProjectSettingsCommand}"
+                                Content="{DynamicResource Loc.TbPanel.ProjectSettingsBtn}" />
+                    </Grid>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+                    <controls:LanguagePicker Grid.Column="0"
+                                             UsageScope="Source"
+                                             SelectedLanguage="{Binding Workspace.TbMatches.AddSelectedSourceLanguage, Mode=TwoWay}" />
+                    <controls:LanguagePicker Grid.Column="1"
+                                             UsageScope="Target"
+                                             SelectedLanguage="{Binding Workspace.TbMatches.AddSelectedTargetLanguage, Mode=TwoWay}" />
+                </Grid>
+
+                <TextBox Text="{Binding Workspace.TbMatches.AddSourceTerm}"
+                         Watermark="{DynamicResource Loc.TbPanel.SourceTermPlaceholder}"
+                         FontSize="12.5" />
+
+                <TextBox Text="{Binding Workspace.TbMatches.AddTargetTerm}"
+                         Watermark="{DynamicResource Loc.TbPanel.TargetTermPlaceholder}"
+                         FontSize="12.5" />
+
+                <TextBox Text="{Binding Workspace.TbMatches.AddDomain}"
+                         Watermark="{DynamicResource Loc.TbPanel.DomainPlaceholder}"
+                         FontSize="12" />
+
+                <TextBox Text="{Binding Workspace.TbMatches.AddNote}"
+                         Watermark="{DynamicResource Loc.TbPanel.NotePlaceholder}"
+                         FontSize="12" />
+
+                <CheckBox IsChecked="{Binding Workspace.TbMatches.AddCaseSensitive}"
+                          Content="{DynamicResource Loc.TbPanel.CaseSensitiveCheck}"
+                          FontSize="12" />
+
+                <Border IsVisible="{Binding Workspace.TbMatches.HasAddError}"
+                        Background="{DynamicResource PawlyDangerSoftBrush}"
+                        BorderBrush="{DynamicResource PawlyDangerBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Padding="8,5">
+                    <TextBlock Text="{Binding Workspace.TbMatches.AddErrorMessage}"
+                               TextWrapping="Wrap"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource PawlyDangerBrush}" />
+                </Border>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+                    <Button Classes="pawly-ghost"
+                            Padding="10,5"
+                            FontSize="12"
+                            Command="{Binding Workspace.TbMatches.CancelAddFormCommand}"
+                            Content="{DynamicResource Loc.Common.Cancel}" />
+                    <Button Classes="pawly-primary"
+                            Padding="11,5"
+                            FontSize="12"
+                            Command="{Binding Workspace.TbMatches.SubmitAddTermCommand}"
+                            IsEnabled="{Binding !Workspace.TbMatches.IsAddingTerm}"
+                            Content="{DynamicResource Loc.TbPanel.SaveTermBtn}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- 命中列表 / 空状态 -->
+        <Grid Grid.Row="4">
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="10"
+                        Margin="12"
+                        IsVisible="{Binding Workspace.TbMatches.ShowNoMountedTbHint}">
+                <TextBlock Text="{DynamicResource Loc.TbPanel.NoMountedTitle}"
+                           FontSize="13.5"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                <TextBlock Text="{DynamicResource Loc.TbPanel.NoMountedHint}"
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                <Button Classes="pawly-primary"
+                        HorizontalAlignment="Center"
+                        Command="{Binding Workspace.TbMatches.OpenProjectSettingsCommand}"
+                        ToolTip.Tip="{DynamicResource Loc.TbPanel.OpenSettingsTooltip}"
+                        Content="{DynamicResource Loc.TbPanel.OpenSettingsBtn}" />
+            </StackPanel>
+
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="9"
+                        IsVisible="{Binding Workspace.TbMatches.ShowNoSegmentState}">
+                <PathIcon Width="28" Height="28" HorizontalAlignment="Center"
+                          Foreground="{DynamicResource PawlyTextMuted}"
+                          Data="{DynamicResource PawlyIconTb}" />
+                <TextBlock Text="{DynamicResource Loc.TbPanel.NoSegmentHint}"
+                           FontSize="13"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextSecondary}" />
+            </StackPanel>
+
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="9"
+                        IsVisible="{Binding Workspace.TbMatches.IsSearching}">
+                <ProgressBar IsIndeterminate="True" Width="150" />
+                <TextBlock Text="{DynamicResource Loc.TbPanel.Searching}"
+                           FontSize="12"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextSecondary}" />
+            </StackPanel>
+
+            <StackPanel HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="9"
+                        IsVisible="{Binding Workspace.TbMatches.ShowEmptyState}">
+                <TextBlock Text="{DynamicResource Loc.TbPanel.EmptyTitle}"
+                           FontSize="13"
+                           HorizontalAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                <TextBlock Text="{DynamicResource Loc.TbPanel.EmptyHint}"
+                           FontSize="11.5"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center"
+                           Foreground="{DynamicResource PawlyTextMuted}" />
+            </StackPanel>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding Workspace.TbMatches.HasMatches}">
+                <ItemsControl ItemsSource="{Binding Workspace.TbMatches.Matches}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:TbMatchViewModel">
+                            <Border Classes="pawly-tm-match"
+                                    Padding="12"
+                                    DoubleTapped="OnMatchDoubleTapped"
+                                    ToolTip.Tip="{Binding TooltipText}">
+                                <StackPanel Spacing="8">
+                                    <!-- 术语词条展示态 -->
+                                    <StackPanel Spacing="6" IsVisible="{Binding !IsEditing}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                            <WrapPanel Grid.Column="0" Orientation="Horizontal">
+                                                <Border Classes="pawly-pill" Padding="6,2" Margin="0,0,5,3">
+                                                    <TextBlock Text="{Binding LibraryNameDisplay}"
+                                                               FontSize="10.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                                <Border Classes="pawly-tb-badge" Margin="0,0,5,3">
+                                                    <TextBlock Text="{Binding HitCountText}"
+                                                               FontSize="10.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyTbTagText}" />
+                                                </Border>
+                                                <Border Classes="pawly-subtle-pill"
+                                                        Padding="6,2"
+                                                        Margin="0,0,5,3"
+                                                        IsVisible="{Binding HasDomain}">
+                                                    <TextBlock Text="{Binding Domain}"
+                                                               FontSize="10.5"
+                                                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                                                </Border>
+                                                <Border Classes="pawly-subtle-pill"
+                                                        Padding="6,2"
+                                                        Margin="0,0,5,3"
+                                                        IsVisible="{Binding CaseSensitive}">
+                                                    <TextBlock Text="{DynamicResource Loc.TbPanel.CaseSensitiveBadge}"
+                                                               FontSize="10"
+                                                               Foreground="{DynamicResource PawlyTextMuted}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding ProjectDisplay}"
+                                                       FontSize="10.5"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource PawlyTextMuted}" />
+                                        </Grid>
+
+                                        <Border Background="{DynamicResource PawlySubtleSurface}"
+                                                CornerRadius="6"
+                                                Padding="8,6">
+                                            <StackPanel Spacing="3">
+                                                <TextBlock Text="{Binding SourceTerm}"
+                                                           TextWrapping="Wrap"
+                                                           FontSize="12.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                <TextBlock Text="{Binding TargetTerm, StringFormat='→ {0}'}"
+                                                           TextWrapping="Wrap"
+                                                           FontSize="12.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource PawlyAccentBrush}" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <TextBlock IsVisible="{Binding HasNote}"
+                                                   Text="{Binding NoteDisplay}"
+                                                   TextWrapping="Wrap"
+                                                   FontSize="11.5"
+                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+
+                                        <!-- 行内删除二次确认条 -->
+                                        <Border IsVisible="{Binding IsConfirmingDelete}"
+                                                Background="{DynamicResource PawlyDangerSoftBrush}"
+                                                BorderBrush="{DynamicResource PawlyDangerBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Padding="8,6">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{DynamicResource Loc.TbPanel.InlineDeleteConfirm}"
+                                                           FontSize="11.5"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource PawlyDangerBrush}" />
+                                                <Button Grid.Column="1"
+                                                        Classes="pawly-ghost"
+                                                        Padding="7,3"
+                                                        FontSize="11"
+                                                        Command="{Binding CancelDeleteCommand}"
+                                                        Content="{DynamicResource Loc.Common.Cancel}" />
+                                                <Button Grid.Column="2"
+                                                        Classes="pawly-danger"
+                                                        Padding="8,3"
+                                                        FontSize="11"
+                                                        Command="{Binding ConfirmDeleteCommand}"
+                                                        IsEnabled="{Binding !IsDeleting}"
+                                                        Content="{DynamicResource Loc.Common.Delete}" />
+                                            </Grid>
+                                        </Border>
+
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                            <Button Grid.Column="0"
+                                                    Classes="pawly-primary"
+                                                    Focusable="False"
+                                                    Padding="10,6"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Center"
+                                                    Command="{Binding InsertCommand}"
+                                                    CommandParameter="{Binding}"
+                                                    Content="{DynamicResource Loc.TbPanel.InsertBtn}"
+                                                    ToolTip.Tip="{DynamicResource Loc.TbPanel.InsertBtnTooltip}" />
+                                            <Button Grid.Column="1"
+                                                    Classes="pawly-chip"
+                                                    Focusable="False"
+                                                    Padding="9,6"
+                                                    Command="{Binding BeginEditCommand}"
+                                                    ToolTip.Tip="{DynamicResource Loc.TbPanel.EditBtnTooltip}"
+                                                    Content="{DynamicResource Loc.Common.Edit}" />
+                                            <Button Grid.Column="2"
+                                                    Classes="pawly-danger-ghost"
+                                                    Focusable="False"
+                                                    Padding="8,6"
+                                                    Command="{Binding RequestDeleteCommand}"
+                                                    ToolTip.Tip="{DynamicResource Loc.TbPanel.DeleteBtnTooltip}"
+                                                    Content="{DynamicResource Loc.Common.Delete}" />
+                                        </Grid>
+                                    </StackPanel>
+
+                                    <!-- 行内编辑态 -->
+                                    <StackPanel Spacing="7" IsVisible="{Binding IsEditing}">
+                                        <TextBlock Text="{DynamicResource Loc.TbPanel.EditInlineTitle}"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                                        <TextBox Text="{Binding EditSourceTerm}"
+                                                 Watermark="{DynamicResource Loc.TbPanel.EditSourcePlaceholder}"
+                                                 FontSize="12" />
+                                        <TextBox Text="{Binding EditTargetTerm}"
+                                                 Watermark="{DynamicResource Loc.TbPanel.EditTargetPlaceholder}"
+                                                 FontSize="12" />
+                                        <TextBox Text="{Binding EditDomain}"
+                                                 Watermark="{DynamicResource Loc.TbPanel.EditDomainPlaceholder}"
+                                                 FontSize="12" />
+                                        <TextBox Text="{Binding EditNote}"
+                                                 Watermark="{DynamicResource Loc.TbPanel.EditNotePlaceholder}"
+                                                 FontSize="12" />
+                                        <CheckBox IsChecked="{Binding EditCaseSensitive}"
+                                                  Content="{DynamicResource Loc.TbPanel.CaseSensitiveBadge}"
+                                                  FontSize="11.5" />
+                                        <Border IsVisible="{Binding HasInlineError}"
+                                                Background="{DynamicResource PawlyDangerSoftBrush}"
+                                                BorderBrush="{DynamicResource PawlyDangerBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Padding="7,4">
+                                            <TextBlock Text="{Binding InlineErrorMessage}"
+                                                       TextWrapping="Wrap"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource PawlyDangerBrush}" />
+                                        </Border>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="6">
+                                            <Button Classes="pawly-ghost"
+                                                    Padding="9,4"
+                                                    FontSize="11.5"
+                                                    Command="{Binding CancelEditCommand}"
+                                                    Content="{DynamicResource Loc.Common.Cancel}" />
+                                            <Button Classes="pawly-primary"
+                                                    Padding="10,4"
+                                                    FontSize="11.5"
+                                                    Command="{Binding SaveEditCommand}"
+                                                    IsEnabled="{Binding !IsSavingEdit}"
+                                                    Content="{DynamicResource Loc.Common.Save}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+    </Border>
+</UserControl>

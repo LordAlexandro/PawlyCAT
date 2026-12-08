@@ -1,0 +1,554 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:imaging="using:Avalonia.Media.Imaging"
+        xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+        xmlns:views="using:PawlyCAT.Desktop.Views"
+        xmlns:controls="using:PawlyCAT.Desktop.Controls"
+        mc:Ignorable="d"
+        d:DesignWidth="1280"
+        d:DesignHeight="820"
+        Width="1280"
+        Height="820"
+        MinWidth="960"
+        MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Title="PawlyCAT"
+        Icon="avares://PawlyCAT.Desktop/Assets/Brand/pawlycat-app-logo.ico"
+        x:Class="PawlyCAT.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        KeyDown="OnWindowKeyDown">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <imaging:Bitmap x:Key="BrandWordmark">avares://PawlyCAT.Desktop/Assets/Brand/pawlycat-wordmark-hd.png</imaging:Bitmap>
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <imaging:Bitmap x:Key="BrandWordmark">avares://PawlyCAT.Desktop/Assets/Brand/pawlycat-wordmark-hd-dark.png</imaging:Bitmap>
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Window.Styles>
+        <Style Selector="Border.pawly-shell-sidebar">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.RowSpan" Value="1" />
+        </Style>
+        <Style Selector="Button.pawly-sidebar-toggle">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+        <Style Selector="Button.pawly-sidebar-toggle.collapsed">
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="Auto,*">
+        <!-- Pi Minimalist 布局：全宽固定 40px 极简发丝顶栏（侧边栏收起不影响顶栏与 Logo） -->
+        <Border Grid.Row="0"
+                Grid.Column="0"
+                Grid.ColumnSpan="2"
+                Height="{DynamicResource PawlyTopBarHeight}"
+                Background="{DynamicResource PawlyHeaderBackground}"
+                BorderBrush="{DynamicResource PawlyBorderBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="14,0,16,0">
+            <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="12">
+                <!-- 左侧：固定 PawlyCAT 品牌 Logo + 竖向发丝分割 + 上下文面包屑 -->
+                <StackPanel Grid.Column="0"
+                            Orientation="Horizontal"
+                            Spacing="10"
+                            VerticalAlignment="Center">
+                    <Image Source="{DynamicResource BrandWordmark}"
+                           Width="112"
+                           Height="26"
+                           Stretch="Uniform"
+                           VerticalAlignment="Center"
+                           AutomationProperties.Name="PawlyCAT"
+                           RenderOptions.BitmapInterpolationMode="HighQuality" />
+
+                    <Border Width="1"
+                            Height="16"
+                            Background="{DynamicResource PawlyBorderBrush}"
+                            VerticalAlignment="Center" />
+
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="6"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="{Binding CurrentSectionTitle}"
+                                   FontSize="12.5"
+                                   FontWeight="Medium"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="6"
+                                IsVisible="{Binding IsInWorkspace}"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="/"
+                                   FontSize="12"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyTextMuted}" />
+                        <TextBlock Text="{Binding ActiveWorkspace.ProjectName, FallbackValue=''}"
+                                   FontSize="12.5"
+                                   FontWeight="SemiBold"
+                                   MaxWidth="220"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                        <Border Classes="pawly-subtle-pill" Padding="7,1" VerticalAlignment="Center">
+                            <controls:LanguagePairBadge SourceLanguage="{Binding ActiveWorkspace.SourceLanguageOption, FallbackValue={x:Null}}"
+                                                        TargetLanguage="{Binding ActiveWorkspace.TargetLanguageOption, FallbackValue={x:Null}}"
+                                                        Compact="True"
+                                                        LabelFontSize="10.5"
+                                                        LabelForeground="{DynamicResource PawlyTextSecondary}"
+                                                        ArrowForeground="{DynamicResource PawlyTextMuted}" />
+                        </Border>
+                    </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- 中间：极简居中搜索框（Ctrl+K） -->
+                <Border Grid.Column="1"
+                        Classes="pawly-search-box"
+                        Width="320"
+                        Height="{DynamicResource PawlyHeaderSearchHeight}"
+                        Padding="9,0"
+                        VerticalAlignment="Center">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                        <PathIcon Grid.Column="0"
+                                  Width="13"
+                                  Height="13"
+                                  Foreground="{DynamicResource PawlyTextMuted}"
+                                  Data="{DynamicResource PawlyIconSearch}" />
+
+                        <TextBox x:Name="PiGlobalSearchTextBox"
+                                 Grid.Column="1"
+                                 Text="{Binding GlobalSearchText}"
+                                 Watermark="{Binding GlobalSearchWatermark}"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 FontSize="12"
+                                 MinHeight="24"
+                                 Padding="0"
+                                 VerticalAlignment="Center"
+                                 VerticalContentAlignment="Center" />
+
+                        <Border Grid.Column="2"
+                                CornerRadius="4"
+                                Background="{DynamicResource PawlySubtleSurface}"
+                                BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                BorderThickness="1"
+                                Padding="5,1"
+                                VerticalAlignment="Center">
+                            <TextBlock Text="Ctrl+K"
+                                       FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                       FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PawlyTextMuted}" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <!-- 右侧：工作区快捷操作 + 回到项目 + 主题切换 -->
+                <StackPanel Grid.Column="2"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Spacing="6"
+                            VerticalAlignment="Center">
+                    <Button Classes="pawly-chip"
+                            Padding="9,4"
+                            IsVisible="{Binding ShowReturnToWorkspaceChip}"
+                            Command="{Binding ReturnToActiveWorkspaceCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <PathIcon Width="11"
+                                      Height="11"
+                                      Foreground="{DynamicResource PawlyTextSecondary}"
+                                      Data="{DynamicResource PawlyIconChevronRight}" />
+                            <TextBlock Text="{Binding ReturnToWorkspaceLabel}"
+                                       MaxWidth="130"
+                                       TextTrimming="CharacterEllipsis"
+                                       FontSize="11.5"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="pawly-ghost"
+                            Padding="8,4"
+                            IsVisible="{Binding IsInWorkspace}"
+                            Command="{Binding ActiveWorkspace.OpenProjectSettingsCommand, FallbackValue={x:Null}}"
+                            ToolTip.Tip="{DynamicResource Loc.Shell.ProjectSettingsTooltip}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <PathIcon Width="13"
+                                      Height="13"
+                                      Foreground="{DynamicResource PawlyTextSecondary}"
+                                      Data="{DynamicResource PawlyIconSettings}" />
+                            <TextBlock Text="{DynamicResource Loc.Shell.ProjectSettings}" FontSize="12" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Panel IsVisible="{Binding IsInWorkspace}">
+                        <views:WorkspaceViewSettingsButton DataContext="{Binding ActiveWorkspace, FallbackValue={x:Null}}" />
+                    </Panel>
+
+                    <Button Classes="pawly-chip" Padding="9,4" MaxWidth="160"
+                            IsVisible="{Binding Settings.Updates.CanRestart}"
+                            Command="{Binding Settings.Updates.RestartCommand}"
+                            ToolTip.Tip="{Binding Settings.Updates.RestartLabel}">
+                        <TextBlock Text="{Binding Settings.Updates.RestartLabel}" TextTrimming="CharacterEllipsis" FontSize="11.5" />
+                    </Button>
+
+                    <Button Classes="pawly-icon-ghost"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            Command="{Binding CycleThemeCommand}"
+                            ToolTip.Tip="{Binding ThemeTooltip}">
+                        <PathIcon x:Name="TopThemeIcon"
+                                  Width="14"
+                                  Height="14"
+                                  Foreground="{DynamicResource PawlyTextSecondary}"
+                                  Data="{DynamicResource PawlyIconSun}" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 左侧可折叠功能侧边栏（Pi 模式通顶 Row=0 RowSpan=2） -->
+        <Border Grid.Column="0"
+                Classes="pawly-shell-sidebar pi-minimal"
+                Width="{Binding SidebarWidth}"
+                ClipToBounds="True"
+                Background="{DynamicResource PawlySidebarBackground}"
+                BorderBrush="{DynamicResource PawlyBorderBrush}"
+                BorderThickness="0,0,1,0">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Width" Duration="0:0:0.18" Easing="CubicEaseOut" />
+                </Transitions>
+            </Border.Transitions>
+
+            <Grid RowDefinitions="Auto,*,Auto" Margin="8,10,8,10" RowSpacing="8">
+                <!-- 顶部：侧边栏折叠/展开按钮（Logo 已固定在全宽顶栏左侧） -->
+                <Grid Grid.Row="0" Height="32">
+                    <Button Classes="pawly-icon-ghost pawly-sidebar-toggle"
+                            Classes.collapsed="{Binding !IsSidebarExpanded}"
+                            Width="44"
+                            Height="32"
+                            Padding="0"
+                            Command="{Binding ToggleSidebarCommand}"
+                            ToolTip.Tip="{DynamicResource Loc.Nav.ToggleSidebarTooltip}">
+                        <Panel>
+                            <PathIcon Width="14"
+                                      Height="14"
+                                      IsVisible="{Binding IsSidebarExpanded}"
+                                      Foreground="{DynamicResource PawlyTextSecondary}"
+                                      Data="{DynamicResource PawlyIconCollapseLeft}" />
+                            <PathIcon Width="14"
+                                      Height="14"
+                                      IsVisible="{Binding !IsSidebarExpanded}"
+                                      Foreground="{DynamicResource PawlyTextSecondary}"
+                                      Data="{DynamicResource PawlyIconCollapseRight}" />
+                        </Panel>
+                    </Button>
+                </Grid>
+
+                <!-- 中部：功能模块导航（固定 44px 图标列，折叠无跳动） -->
+                <ScrollViewer Grid.Row="1"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="6">
+                        <ItemsControl ItemsSource="{Binding SidebarItems}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="3" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SidebarNavItemViewModel">
+                                    <Button Classes="pawly-nav-item"
+                                            Classes.active="{Binding IsSelected}"
+                                            Command="{Binding SelectCommand}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip.Tip="{Binding TooltipText}">
+                                        <Grid ColumnDefinitions="44,*,Auto">
+                                            <Panel Grid.Column="0" Width="44" Height="36">
+                                                <Border Width="3"
+                                                        Height="16"
+                                                        CornerRadius="2"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center"
+                                                        Margin="2,0,0,0"
+                                                        Background="{DynamicResource PawlyAccentBrush}"
+                                                        Classes="pawly-nav-indicator"
+                                                        Classes.active="{Binding IsSelected}" />
+                                                <PathIcon Width="18"
+                                                          Height="18"
+                                                          HorizontalAlignment="Center"
+                                                          VerticalAlignment="Center"
+                                                          Data="{Binding IconGeometry}" />
+                                            </Panel>
+
+                                            <TextBlock Grid.Column="1"
+                                                       Classes="pawly-sidebar-label"
+                                                       Classes.expanded="{Binding IsExpanded}"
+                                                       Margin="0,0,6,0"
+                                                       Text="{Binding Title}"
+                                                       FontSize="13"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" />
+
+                                            <Border Grid.Column="2"
+                                                    Classes="pawly-slice-badge"
+                                                    Margin="0,0,10,0"
+                                                    VerticalAlignment="Center"
+                                                    IsVisible="{Binding ShowBadgeWhenExpanded}">
+                                                <TextBlock Text="{Binding SliceBadge}"
+                                                           FontSize="10"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource PawlySliceBadgeText}" />
+                                            </Border>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- 活跃项目独立标签区 -->
+                        <StackPanel Spacing="6"
+                                    Margin="0,6,0,0"
+                                    IsVisible="{Binding ShowOpenProjectsSection}">
+                            <Border Height="1"
+                                    Margin="4,0,4,4"
+                                    Background="{DynamicResource PawlyBorderBrush}" />
+
+                            <Grid ColumnDefinitions="*,Auto"
+                                  Margin="12,0,8,2"
+                                  IsVisible="{Binding IsSidebarExpanded}">
+                                <TextBlock Grid.Column="0"
+                                           Text="{DynamicResource Loc.Nav.OpenProjects}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           LetterSpacing="0.5"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                                <Border Grid.Column="1"
+                                        Classes="pawly-slice-badge"
+                                        IsVisible="{Binding HasOpenProjectTabs}">
+                                    <TextBlock Text="{Binding OpenProjectTabsCount}"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PawlySliceBadgeText}" />
+                                </Border>
+                            </Grid>
+
+                            <TextBlock Text="{DynamicResource Loc.Nav.OpenProjectsEmptyHint}"
+                                       Margin="12,2,10,4"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PawlyTextMuted}">
+                                <TextBlock.IsVisible>
+                                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                        <Binding Path="IsSidebarExpanded" />
+                                        <Binding Path="!HasOpenProjectTabs" />
+                                    </MultiBinding>
+                                </TextBlock.IsVisible>
+                            </TextBlock>
+
+                            <ItemsControl ItemsSource="{Binding OpenProjectTabs}"
+                                          IsVisible="{Binding HasOpenProjectTabs}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="3" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:OpenProjectTabViewModel">
+                                        <Border Classes="pawly-project-tab"
+                                                Classes.active="{Binding IsSelected}"
+                                                Height="38">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <Button Grid.Column="0"
+                                                        Classes="pawly-project-tab-select"
+                                                        Height="38"
+                                                        Command="{Binding SelectCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip.Tip="{Binding TooltipText}">
+                                                    <Grid ColumnDefinitions="44,*,Auto" Background="Transparent">
+                                                        <Border Grid.Column="0"
+                                                                Width="26"
+                                                                Height="26"
+                                                                CornerRadius="6"
+                                                                Background="{DynamicResource PawlySubtleSurface}"
+                                                                BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                                                BorderThickness="1"
+                                                                HorizontalAlignment="Center"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Initial}"
+                                                                       FontSize="11.5"
+                                                                       FontWeight="Bold"
+                                                                       Foreground="{DynamicResource PawlyTextPrimary}"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center" />
+                                                        </Border>
+
+                                                        <TextBlock Grid.Column="1"
+                                                                   Classes="pawly-sidebar-label"
+                                                                   Classes.expanded="{Binding IsExpanded}"
+                                                                   Text="{Binding ProjectName}"
+                                                                   FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource PawlyTextPrimary}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center"
+                                                                   Margin="0,0,4,0" />
+
+                                                        <controls:LanguagePairBadge Grid.Column="2"
+                                                                                    IsVisible="{Binding IsExpanded}"
+                                                                                    SourceLanguage="{Binding SourceLanguageOption}"
+                                                                                    TargetLanguage="{Binding TargetLanguageOption}"
+                                                                                    ShowText="False"
+                                                                                    Compact="True"
+                                                                                    LabelFontSize="10"
+                                                                                    ArrowForeground="{DynamicResource PawlyTextMuted}"
+                                                                                    Margin="0,0,4,0"
+                                                                                    VerticalAlignment="Center" />
+                                                    </Grid>
+                                                </Button>
+
+                                                <StackPanel Grid.Column="1"
+                                                            Orientation="Horizontal"
+                                                            Spacing="4"
+                                                            Margin="0,0,6,0"
+                                                            IsVisible="{Binding IsExpanded}"
+                                                            VerticalAlignment="Center">
+                                                    <Border Width="6"
+                                                            Height="6"
+                                                            CornerRadius="3"
+                                                            Background="{DynamicResource PawlyAccentBrush}"
+                                                            IsVisible="{Binding IsSelected}"
+                                                            VerticalAlignment="Center" />
+                                                    <Button Classes="pawly-tab-close"
+                                                            Command="{Binding CloseCommand}"
+                                                            CommandParameter="{Binding}"
+                                                            ToolTip.Tip="{DynamicResource Loc.Nav.CloseProjectTabTooltip}">
+                                                        <PathIcon Width="9"
+                                                                  Height="9"
+                                                                  Data="{DynamicResource PawlyIconClose}" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- 侧边栏底部：账号与主题切换 -->
+                <StackPanel Grid.Row="2" Spacing="8">
+                    <Border Height="1" Background="{DynamicResource PawlyBorderBrush}" />
+
+                    <Button x:Name="SidebarAccountButton" Classes="pawly-sidebar-footer-btn"
+                            IsVisible="{Binding Settings.Account.IsAvailable}"
+                            Command="{Binding OpenAccountCommand}"
+                            AutomationProperties.Name="{Binding Settings.Account.HeaderText}"
+                            ToolTip.Tip="{Binding Settings.Account.HeaderText}">
+                        <Grid ColumnDefinitions="44,*">
+                            <PathIcon Width="16" Height="16" IsVisible="{Binding Settings.Account.NeedsSignIn}"
+                                      Foreground="{DynamicResource PawlyTextSecondary}"
+                                      Data="{DynamicResource PawlyIconAccount}" />
+                            <Panel Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   IsVisible="{Binding Settings.Account.HasProfile}">
+                                <Ellipse Fill="{DynamicResource PawlyNavActiveBackground}" />
+                                <TextBlock Text="{Binding Settings.Account.ProfileInitial}"
+                                           IsVisible="{Binding !Settings.Account.HasProfileAvatar}"
+                                           FontSize="11.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Ellipse x:Name="SidebarProfileAvatar" IsVisible="{Binding Settings.Account.HasProfileAvatar}">
+                                    <Ellipse.Fill>
+                                        <ImageBrush Source="{Binding Settings.Account.ProfileAvatar}" Stretch="UniformToFill" />
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                            </Panel>
+                            <TextBlock Grid.Column="1" Classes="pawly-sidebar-label"
+                                       Classes.expanded="{Binding IsSidebarExpanded}"
+                                       Text="{Binding Settings.Account.HeaderText}" TextTrimming="CharacterEllipsis"
+                                       FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0" />
+                        </Grid>
+                    </Button>
+
+                    <Button Classes="pawly-sidebar-footer-btn"
+                            Command="{Binding CycleThemeCommand}"
+                            ToolTip.Tip="{DynamicResource Loc.Shell.ToggleThemeTooltip}">
+                        <Grid ColumnDefinitions="44,*,Auto">
+                            <PathIcon x:Name="SidebarThemeIcon"
+                                      Grid.Column="0"
+                                      Width="15"
+                                      Height="15"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Foreground="{DynamicResource PawlyTextSecondary}"
+                                      Data="{DynamicResource PawlyIconSun}" />
+                            <TextBlock Grid.Column="1"
+                                       Classes="pawly-sidebar-label"
+                                       Classes.expanded="{Binding IsSidebarExpanded}"
+                                       Text="{Binding ThemeLabel}"
+                                       FontSize="12"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2"
+                                       Classes="pawly-sidebar-label"
+                                       Classes.expanded="{Binding IsSidebarExpanded}"
+                                       Margin="0,0,10,0"
+                                       Text="{DynamicResource Loc.Common.Switch}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource PawlyTextMuted}"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 右侧主内容画布 -->
+        <controls:ShellPageHost Grid.Row="1"
+                                Grid.Column="1"
+                                Background="{DynamicResource PawlySurfaceBackground}"
+                                Page="{Binding CurrentViewModel}">
+            <controls:ShellPageHost.DataTemplates>
+                <DataTemplate DataType="vm:HomeViewModel">
+                    <views:HomeView />
+                </DataTemplate>
+                <DataTemplate DataType="vm:ProjectWorkspaceViewModel">
+                    <views:ProjectWorkspaceView />
+                </DataTemplate>
+                <DataTemplate DataType="vm:TmManagerViewModel">
+                    <views:TmManagerView />
+                </DataTemplate>
+                <DataTemplate DataType="vm:TbManagerViewModel">
+                    <views:TbManagerView />
+                </DataTemplate>
+                <DataTemplate DataType="vm:GlobalAgentChatViewModel">
+                    <views:GlobalAgentChatView />
+                </DataTemplate>
+                <DataTemplate DataType="vm:AgentSettingsViewModel">
+                    <views:AgentSettingsView />
+                </DataTemplate>
+                <DataTemplate DataType="vm:ModulePlaceholderViewModel">
+                    <views:ModulePlaceholderView />
+                </DataTemplate>
+                <DataTemplate DataType="vm:SettingsViewModel">
+                    <views:SettingsView />
+                </DataTemplate>
+            </controls:ShellPageHost.DataTemplates>
+        </controls:ShellPageHost>
+
+        <controls:ToastHost Grid.Row="0"
+                            Grid.RowSpan="2"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="2" />
+    </Grid>
+</Window>

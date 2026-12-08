@@ -1,0 +1,931 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             xmlns:views="using:PawlyCAT.Desktop.Views"
+             mc:Ignorable="d"
+             d:DesignWidth="960"
+             d:DesignHeight="680"
+             x:Class="PawlyCAT.Desktop.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel"
+             KeyDown="OnViewKeyDown">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.account-feedback">
+            <Setter Property="Foreground" Value="{DynamicResource PawlyTextSecondary}" />
+        </Style>
+        <Style Selector="TextBlock.account-feedback.error">
+            <Setter Property="Foreground" Value="{DynamicResource PawlyDangerBrush}" />
+        </Style>
+        <Style Selector="Border.cloud-compare-card">
+            <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="2" />
+            <Setter Property="Padding" Value="12,10" />
+        </Style>
+        <Style Selector="TextBlock.cloud-copy">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource PawlyTextSecondary}" />
+        </Style>
+        <Style Selector="Button.format-list-row">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinHeight" Value="38" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.format-list-row /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlyBorderBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="CornerRadius" Value="0" />
+        </Style>
+        <Style Selector="Button.format-list-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PawlyCardHoverBackground}" />
+        </Style>
+        <Style Selector="Button.format-list-row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource PawlySubtleSurface}" />
+        </Style>
+        <Style Selector="TabControl.settings-pages">
+            <Setter Property="ItemsPanel">
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="4" />
+                </ItemsPanelTemplate>
+            </Setter>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid RowDefinitions="Auto,*">
+                        <Border BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,0,0,1"
+                                Padding="0,0,0,6">
+                            <ItemsPresenter x:Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                        </Border>
+                        <ContentPresenter x:Name="PART_SelectedContentHost"
+                                          Grid.Row="1" Margin="0,16,0,0"
+                                          ClipToBounds="True"
+                                          Content="{TemplateBinding SelectedContent}"
+                                          ContentTemplate="{TemplateBinding SelectedContentTemplate}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="TabItem.settings-category">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource PawlyTextSecondary}" />
+            <Setter Property="Background" Value="{DynamicResource PawlyTransparentSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlyTransparentSurface}" />
+            <Setter Property="Padding" Value="12,7" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter x:Name="PART_ContentPresenter"
+                                      Background="{TemplateBinding Background}"
+                                      BorderBrush="{TemplateBinding BorderBrush}"
+                                      BorderThickness="1" CornerRadius="2"
+                                      Padding="{TemplateBinding Padding}"
+                                      Content="{TemplateBinding Header}"
+                                      ContentTemplate="{TemplateBinding HeaderTemplate}"
+                                      VerticalContentAlignment="Center" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="TabItem.settings-category:pointerover">
+            <Setter Property="Background" Value="{DynamicResource PawlyNavHoverBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+        </Style>
+        <Style Selector="TabItem.settings-category:selected">
+            <Setter Property="Background" Value="{DynamicResource PawlyNavActiveBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlyNavActiveBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TabItem.settings-category:focus-visible">
+            <Setter Property="BorderBrush" Value="{DynamicResource PawlyTextPrimary}" />
+        </Style>
+        <Style Selector="ScrollViewer.settings-page">
+            <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        </Style>
+    </UserControl.Styles>
+    <Grid Background="{DynamicResource PawlyWindowBackground}">
+        <Grid RowDefinitions="Auto,*" MaxWidth="880" Margin="24,20,24,16">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{DynamicResource Loc.Settings.Title}"
+                           FontSize="22"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                <TextBlock Text="{DynamicResource Loc.Settings.Subtitle}"
+                           FontSize="13"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource PawlyTextSecondary}" />
+            </StackPanel>
+
+            <TabControl x:Name="SettingsPages" Grid.Row="1" Margin="0,16,0,0"
+                        Classes="settings-pages" SelectedIndex="{Binding SelectedCategory, Mode=TwoWay}"
+                        AutomationProperties.Name="{DynamicResource Loc.Settings.Title}">
+                <TabItem x:Name="ProfileCategory" Classes="settings-category"
+                         Header="{Binding ProfileCategoryLabel}">
+                    <ScrollViewer Classes="settings-page"
+                                  Classes.pawly-settings-page-reveal="{Binding #ProfileCategory.IsSelected}">
+                        <ScrollViewer.RenderTransform>
+                            <TranslateTransform />
+                        </ScrollViewer.RenderTransform>
+                        <StackPanel Spacing="12" Margin="0,0,12,12">
+                            <Border Classes="pawly-card" Padding="18,16" IsVisible="{Binding Account.IsAvailable}">
+                                <StackPanel Spacing="14">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <TextBlock Text="{DynamicResource Loc.Account.Title}" FontSize="15.5"
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource PawlyTextPrimary}" />
+                                        <Border Grid.Column="1" Classes="pawly-subtle-pill" Padding="7,2"
+                                                IsVisible="{Binding Account.HasProfile}">
+                                            <TextBlock Text="{Binding Account.AccountStatus}" FontSize="11.5"
+                                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                                        </Border>
+                                    </Grid>
+
+                                    <StackPanel Spacing="12" IsVisible="{Binding Account.NeedsSignIn}">
+                                        <TextBlock Text="{DynamicResource Loc.Account.LoginDescription}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                                        <TextBlock Text="{Binding Account.AccountStatus}" TextWrapping="Wrap"
+                                                   IsVisible="{Binding Account.NeedsReauthentication}"
+                                                   Foreground="{DynamicResource PawlyWarningBrush}" />
+                                        <StackPanel Spacing="5">
+                                            <TextBlock Text="{DynamicResource Loc.Account.Username}" FontWeight="SemiBold" />
+                                            <TextBox Text="{Binding Account.Username}"
+                                                     AutomationProperties.Name="{DynamicResource Loc.Account.Username}"
+                                                     IsEnabled="{Binding !Account.IsBusy}" />
+                                            <TextBlock Text="{Binding Account.UsernameError}" IsVisible="{Binding Account.HasUsernameError}"
+                                                       FontSize="11.5" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                                       Foreground="{DynamicResource PawlyDangerBrush}" />
+                                        </StackPanel>
+                                        <StackPanel Spacing="5">
+                                            <TextBlock Text="{DynamicResource Loc.Account.Password}" FontWeight="SemiBold" />
+                                            <TextBox x:Name="AccountPasswordBox" Text="{Binding Account.Password}" PasswordChar="•"
+                                                     IsUndoEnabled="False" RevealPassword="{Binding Account.IsPasswordVisible}"
+                                                     AutomationProperties.Name="{DynamicResource Loc.Account.Password}"
+                                                     IsEnabled="{Binding !Account.IsBusy}">
+                                                <TextBox.KeyBindings>
+                                                    <KeyBinding Gesture="Enter" Command="{Binding Account.SubmitCredentialsCommand}" />
+                                                </TextBox.KeyBindings>
+                                            </TextBox>
+                                            <TextBlock Text="{Binding Account.PasswordError}" IsVisible="{Binding Account.HasPasswordError}"
+                                                       FontSize="11.5" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                                       Foreground="{DynamicResource PawlyDangerBrush}" />
+                                            <CheckBox Content="{DynamicResource Loc.Account.ShowPassword}"
+                                                      IsChecked="{Binding Account.IsPasswordVisible}" IsEnabled="{Binding !Account.IsBusy}" />
+                                        </StackPanel>
+                                        <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                            <Button Classes="pawly-primary" Content="{DynamicResource Loc.Account.SignIn}"
+                                                    IsEnabled="{Binding Account.CanSubmitCredentials}"
+                                                    Command="{Binding Account.SubmitCredentialsCommand}" />
+                                            <Button x:Name="AccountCreateButton" Classes="pawly-ghost"
+                                                    Content="{DynamicResource Loc.Account.Register}"
+                                                    IsEnabled="{Binding !Account.IsBusy}" ToolTip.Tip="{DynamicResource Loc.Account.RegisterInBrowser}"
+                                                    Command="{Binding Account.OpenRegistrationPageCommand}" />
+                                        </WrapPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Spacing="12" IsVisible="{Binding Account.HasProfile}">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                                            <Panel Width="52" Height="52" VerticalAlignment="Center">
+                                                <Ellipse Fill="{DynamicResource PawlyNavActiveBackground}" />
+                                                <TextBlock Text="{Binding Account.ProfileInitial}"
+                                                           IsVisible="{Binding !Account.HasProfileEditorAvatar}"
+                                                           FontSize="20" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource PawlyTextPrimary}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Ellipse x:Name="AccountProfileAvatar" IsVisible="{Binding Account.HasProfileEditorAvatar}">
+                                                    <Ellipse.Fill>
+                                                        <ImageBrush Source="{Binding Account.ProfileEditorAvatar}" Stretch="UniformToFill" />
+                                                    </Ellipse.Fill>
+                                                </Ellipse>
+                                            </Panel>
+                                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Account.ProfileName}" FontSize="17"
+                                                           FontWeight="SemiBold" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                <TextBlock Text="{Binding Account.ProfileUsername, StringFormat='@{0}'}" TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                                            </StackPanel>
+                                            <Button x:Name="AccountEditProfileButton" Grid.Column="2" Classes="pawly-ghost"
+                                                    VerticalAlignment="Center" Content="{DynamicResource Loc.Account.EditProfile}"
+                                                    IsVisible="{Binding !Account.IsEditingProfile}" IsEnabled="{Binding Account.CanEditProfile}"
+                                                    Command="{Binding Account.EditProfileCommand}" />
+                                        </Grid>
+                                        <Border x:Name="AccountProfileEditor" IsVisible="{Binding Account.IsEditingProfile}"
+                                                BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+                                            <StackPanel Spacing="10">
+                                                <TextBlock Text="{DynamicResource Loc.Account.EditProfile}" FontWeight="SemiBold" />
+                                                <Button x:Name="AccountChooseAvatarButton" Classes="pawly-ghost" HorizontalAlignment="Left"
+                                                        Content="{DynamicResource Loc.Account.ChooseAvatar}" Click="OnChooseAccountAvatar"
+                                                        IsEnabled="{Binding Account.CanEditProfile}" />
+                                                <TextBlock Text="{DynamicResource Loc.Account.CloudName}" FontWeight="SemiBold" />
+                                                <TextBox x:Name="AccountEditDisplayName" Text="{Binding Account.DisplayNameInput}" MaxLength="128"
+                                                         AutomationProperties.Name="{DynamicResource Loc.Account.CloudName}"
+                                                         IsEnabled="{Binding Account.CanEditProfile}" />
+                                                <WrapPanel ItemSpacing="8" LineSpacing="6">
+                                                    <Button Classes="pawly-primary"
+                                                            Content="{DynamicResource Loc.Account.SaveProfile}"
+                                                            Command="{Binding Account.SaveProfileCommand}"
+                                                            IsEnabled="{Binding Account.CanSaveName}" />
+                                                    <Button Classes="pawly-ghost" Content="{DynamicResource Loc.Common.Cancel}"
+                                                            Command="{Binding Account.CancelProfileEditCommand}"
+                                                            IsEnabled="{Binding !Account.IsBusy}" />
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <Button x:Name="AccountSignOutButton" Classes="pawly-ghost" HorizontalAlignment="Left"
+                                            IsVisible="{Binding Account.CanSignOut}" IsEnabled="{Binding !Account.IsBusy}"
+                                            Content="{DynamicResource Loc.Account.SignOut}" Command="{Binding Account.SignOutCommand}" />
+                                    <StackPanel Spacing="4" IsVisible="{Binding Account.ShowBusyStatus}">
+                                        <ProgressBar IsIndeterminate="{Binding Account.ShowBusyStatus}" Height="3" />
+                                        <TextBlock Text="{Binding Account.BusyStatus}" AutomationProperties.LiveSetting="Polite"
+                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding Account.Feedback}" IsVisible="{Binding Account.HasFeedback}"
+                                               Classes="account-feedback" Classes.error="{Binding Account.HasFeedbackError}"
+                                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="pawly-card" Padding="18,16" IsVisible="{Binding Account.HasProfile}">
+                                <StackPanel Spacing="14">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <StackPanel Spacing="5">
+                                            <TextBlock Text="{DynamicResource Loc.CloudStorage.Title}" FontSize="15.5" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Account.CloudQuotaLabel}" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Classes="pawly-ghost" VerticalAlignment="Top"
+                                                Content="{DynamicResource Loc.CloudStorage.Refresh}" Click="OnRefreshCloudStorage"
+                                                IsEnabled="{Binding Account.CanUseCloudStorage}" />
+                                    </Grid>
+                                    <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding Account.CloudQuotaPercent, Mode=OneWay}"
+                                                 AutomationProperties.Name="{Binding Account.CloudQuotaLabel}" />
+
+                                    <Border BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                                        <StackPanel Spacing="7">
+                                            <TextBlock Text="{DynamicResource Loc.CloudStorage.Workload}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Account.CloudWorkloadLabel}" Classes="cloud-copy" />
+                                            <StackPanel Spacing="8" IsVisible="{Binding Account.HasWorkloadComparison}">
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                    <Border Classes="cloud-compare-card">
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{DynamicResource Loc.CloudStorage.Local}" FontWeight="SemiBold" />
+                                                            <TextBlock Text="{Binding Account.LocalWorkloadComparison}" Classes="cloud-copy" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Grid.Column="1" Classes="cloud-compare-card">
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{DynamicResource Loc.CloudStorage.Cloud}" FontWeight="SemiBold" />
+                                                            <TextBlock Text="{Binding Account.RemoteWorkloadComparison}" Classes="cloud-copy" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Account.RawWorkloadComparison}" Classes="cloud-copy" FontSize="12.5" />
+                                                <WrapPanel IsEnabled="{Binding Account.CanUseCloudStorage}">
+                                                    <Button Classes="pawly-ghost" Margin="0,0,8,3" Click="OnUploadCloudWorkload"
+                                                            Content="{DynamicResource Loc.CloudStorage.LocalToCloud}" />
+                                                    <Button Classes="pawly-ghost" Margin="0,0,8,3" Click="OnRestoreCloudWorkload"
+                                                            Content="{DynamicResource Loc.CloudStorage.CloudToLocal}"
+                                                            IsVisible="{Binding Account.CanRestoreCloudWorkload}" />
+                                                </WrapPanel>
+                                            </StackPanel>
+                                            <WrapPanel>
+                                                <Button Classes="pawly-ghost" Margin="0,0,8,3" Click="OnDeleteCloudWorkload"
+                                                        Content="{DynamicResource Loc.CloudStorage.DeleteCloud}"
+                                                        IsVisible="{Binding Account.HasCloudWorkload}"
+                                                        IsEnabled="{Binding Account.CanDeleteCloudWorkload}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                                        <StackPanel Spacing="7">
+                                            <TextBlock Text="{DynamicResource Loc.CloudStorage.ApiVault}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding Account.CloudVaultLabel}" Classes="cloud-copy" />
+                                            <TextBlock Text="{DynamicResource Loc.CloudStorage.SecurityNotice}" Classes="cloud-copy" FontSize="12.5" />
+                                            <StackPanel Spacing="8" IsVisible="{Binding Account.HasApiComparison}">
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                    <Border Classes="cloud-compare-card">
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{DynamicResource Loc.CloudStorage.Local}" FontWeight="SemiBold" />
+                                                            <TextBlock Text="{Binding Account.LocalApiComparison}" Classes="cloud-copy" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Grid.Column="1" Classes="cloud-compare-card">
+                                                        <StackPanel Spacing="4">
+                                                            <TextBlock Text="{DynamicResource Loc.CloudStorage.Cloud}" FontWeight="SemiBold" />
+                                                            <TextBlock Text="{Binding Account.RemoteApiComparison}" Classes="cloud-copy" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Account.ApiKeyComparison}" IsVisible="{Binding Account.ShowsApiKeyComparison}"
+                                                           Classes="cloud-copy" FontSize="12.5" />
+                                                <WrapPanel IsEnabled="{Binding Account.CanUseCloudStorage}"
+                                                           IsVisible="{Binding !Account.RequestingVaultAction}">
+                                                    <Button Classes="pawly-ghost" Margin="0,0,8,3" Click="OnUploadCloudApiVault"
+                                                            Content="{DynamicResource Loc.CloudStorage.LocalToCloud}"
+                                                            IsVisible="{Binding Account.CanUploadCloudVault}" />
+                                                    <Button Classes="pawly-ghost" Margin="0,0,8,3" Click="OnRequestCloudVaultRestore"
+                                                            Content="{DynamicResource Loc.CloudStorage.CloudToLocal}"
+                                                            IsVisible="{Binding Account.CanRestoreCloudVault}" />
+                                                </WrapPanel>
+                                            </StackPanel>
+                                            <StackPanel Spacing="7" IsVisible="{Binding Account.ShowsVaultPassphrase}"
+                                                        IsEnabled="{Binding Account.CanUseCloudStorage}">
+                                                <TextBlock Text="{Binding Account.VaultPassphraseHint}" Classes="cloud-copy" FontSize="12.5" />
+                                                <TextBox x:Name="CloudVaultPassphrase" PasswordChar="•" MaxLength="512" IsUndoEnabled="False"
+                                                         Watermark="{DynamicResource Loc.CloudStorage.Passphrase}"
+                                                         AutomationProperties.Name="{DynamicResource Loc.CloudStorage.Passphrase}" />
+                                                <TextBox x:Name="CloudVaultPassphraseRepeat" PasswordChar="•" MaxLength="512" IsUndoEnabled="False"
+                                                         IsVisible="{Binding Account.RequiresNewVaultPassphrase}"
+                                                         Watermark="{DynamicResource Loc.CloudStorage.RepeatPassphrase}"
+                                                         AutomationProperties.Name="{DynamicResource Loc.CloudStorage.RepeatPassphrase}" />
+                                                <WrapPanel>
+                                                    <Button Classes="pawly-ghost" Margin="0,0,8,3" Click="OnCancelCloudVaultRestore"
+                                                            Content="{DynamicResource Loc.CloudStorage.Cancel}"
+                                                            IsVisible="{Binding Account.RequestingVaultAction}" />
+                                                    <Button Classes="pawly-ghost" Margin="0,0,8,3" Click="OnSubmitCloudVaultPassphrase"
+                                                            Content="{Binding Account.VaultPassphraseAction}" />
+                                                </WrapPanel>
+                                            </StackPanel>
+                                            <WrapPanel>
+                                                <Button Classes="pawly-ghost" Margin="0,0,8,3" Click="OnDeleteCloudApiVault"
+                                                        Content="{DynamicResource Loc.CloudStorage.DeleteCloud}"
+                                                        IsVisible="{Binding Account.HasCloudVault}"
+                                                        IsEnabled="{Binding Account.CanDeleteCloudVault}" />
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <TextBlock Text="{DynamicResource Loc.CloudStorage.Offline}" IsVisible="{Binding Account.IsOffline}"
+                                               TextWrapping="Wrap" Foreground="{DynamicResource PawlyTextSecondary}" />
+                                    <TextBlock Text="{Binding Account.CloudFeedback}" IsVisible="{Binding Account.HasCloudFeedback}"
+                                               Classes="account-feedback" Classes.error="{Binding Account.HasCloudFeedbackError}"
+                                               TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="LocalUserNameSection" Classes="pawly-section" IsVisible="{Binding !Account.HasProfile}">
+                                <StackPanel Spacing="12">
+                                    <StackPanel Spacing="4">
+                                        <TextBlock Text="{DynamicResource Loc.Settings.Profile.SectionTitle}"
+                                                   FontSize="15.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                                        <TextBlock Text="{DynamicResource Loc.Settings.Profile.SectionDesc}"
+                                                   FontSize="12.5"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                                    </StackPanel>
+
+                                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                        <TextBox Grid.Column="0"
+                                                 Text="{Binding UserNameInput}"
+                                                 Watermark="{DynamicResource Loc.Settings.Profile.UserNamePlaceholder}"
+                                                 MaxLength="48"
+                                                 MinHeight="34"
+                                                 VerticalContentAlignment="Center">
+                                            <TextBox.KeyBindings>
+                                                <KeyBinding Gesture="Enter" Command="{Binding SaveUserNameCommand}" />
+                                            </TextBox.KeyBindings>
+                                        </TextBox>
+                                        <Button Grid.Column="1"
+                                                Classes="pawly-primary"
+                                                Padding="14,7"
+                                                Command="{Binding SaveUserNameCommand}"
+                                                IsEnabled="{Binding HasUnsavedUserNameChanges}"
+                                                Content="{DynamicResource Loc.Common.Save}" />
+                                        <Button Grid.Column="2"
+                                                Classes="pawly-ghost"
+                                                Padding="12,7"
+                                                IsVisible="{Binding HasConfiguredUserName}"
+                                                Command="{Binding ClearUserNameCommand}"
+                                                Content="{DynamicResource Loc.Settings.Profile.ResetDefault}" />
+                                    </Grid>
+
+                                    <TextBlock Text="{Binding EffectiveUserNamePreview}"
+                                               FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource PawlyTextMuted}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="LanguageCategory" Classes="settings-category"
+                         Header="{DynamicResource Loc.Settings.Category.Language}">
+                    <ScrollViewer Classes="settings-page"
+                                  Classes.pawly-settings-page-reveal="{Binding #LanguageCategory.IsSelected}">
+                        <ScrollViewer.RenderTransform>
+                            <TranslateTransform />
+                        </ScrollViewer.RenderTransform>
+                        <Border Classes="pawly-section">
+                            <StackPanel Spacing="14">
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="{DynamicResource Loc.Settings.LanguageSectionTitle}"
+                                               FontSize="15.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                    <TextBlock Text="{DynamicResource Loc.Settings.LanguageSectionDesc}"
+                                               FontSize="12.5"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="8">
+                                    <!-- 简体中文 -->
+                                    <Button Classes="pawly-mode-card"
+                                            Classes.selected="{Binding IsZhCn}"
+                                            Command="{Binding SelectZhCnCommand}">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <Border Grid.Column="0"
+                                                        Width="34"
+                                                        Height="34"
+                                                        CornerRadius="2"
+                                                        Background="{DynamicResource PawlyCardBackground}"
+                                                        BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                                        BorderThickness="1">
+                                                    <TextBlock Text="ZH"
+                                                               FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                                               FontSize="12.5"
+                                                               FontWeight="Bold"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.Language.ZhCnTitle}"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.Language.ZhCnSubtitle}"
+                                                               FontSize="11.5"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource PawlyTextMuted}" />
+                                                </StackPanel>
+                                                <Border Grid.Column="2"
+                                                        Classes="pawly-pill"
+                                                        Padding="8,2"
+                                                        IsVisible="{Binding IsZhCn}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.ActiveBadge}"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <!-- English -->
+                                    <Button Classes="pawly-mode-card"
+                                            Classes.selected="{Binding IsEnUs}"
+                                            Command="{Binding SelectEnUsCommand}">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <Border Grid.Column="0"
+                                                        Width="34"
+                                                        Height="34"
+                                                        CornerRadius="2"
+                                                        Background="{DynamicResource PawlyCardBackground}"
+                                                        BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                                        BorderThickness="1">
+                                                    <TextBlock Text="EN"
+                                                               FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                                               FontSize="12.5"
+                                                               FontWeight="Bold"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.Language.EnUsTitle}"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.Language.EnUsSubtitle}"
+                                                               FontSize="11.5"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource PawlyTextMuted}" />
+                                                </StackPanel>
+                                                <Border Grid.Column="2"
+                                                        Classes="pawly-pill"
+                                                        Padding="8,2"
+                                                        IsVisible="{Binding IsEnUs}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.ActiveBadge}"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Button>
+
+                                    <!-- Español -->
+                                    <Button Classes="pawly-mode-card"
+                                            Classes.selected="{Binding IsEsEs}"
+                                            Command="{Binding SelectEsEsCommand}">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <Border Grid.Column="0"
+                                                        Width="34"
+                                                        Height="34"
+                                                        CornerRadius="2"
+                                                        Background="{DynamicResource PawlyCardBackground}"
+                                                        BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                                        BorderThickness="1">
+                                                    <TextBlock Text="ES"
+                                                               FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                                               FontSize="12.5"
+                                                               FontWeight="Bold"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.Language.EsEsTitle}"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.Language.EsEsSubtitle}"
+                                                               FontSize="11.5"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Foreground="{DynamicResource PawlyTextMuted}" />
+                                                </StackPanel>
+                                                <Border Grid.Column="2"
+                                                        Classes="pawly-pill"
+                                                        Padding="8,2"
+                                                        IsVisible="{Binding IsEsEs}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.ActiveBadge}"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+
+                                <TextBlock Text="{Binding ExternalLocalesHint}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="EditorCategory" Classes="settings-category"
+                         Header="{DynamicResource Loc.Settings.Category.Editor}">
+                    <ScrollViewer Classes="settings-page"
+                                  Classes.pawly-settings-page-reveal="{Binding #EditorCategory.IsSelected}">
+                        <ScrollViewer.RenderTransform>
+                            <TranslateTransform />
+                        </ScrollViewer.RenderTransform>
+                        <Border Classes="pawly-section">
+                            <StackPanel Spacing="14">
+                                <StackPanel Spacing="3">
+                                    <TextBlock Text="{DynamicResource Loc.Settings.EditorSectionTitle}"
+                                               FontSize="15.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                    <TextBlock Text="{DynamicResource Loc.Settings.EditorSectionDesc}"
+                                               FontSize="12.5"
+                                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="8">
+                                    <!-- 内嵌模式选项 -->
+                                    <Button Classes="pawly-mode-card"
+                                            Classes.selected="{Binding IsEmbeddedMode}"
+                                            Command="{Binding SelectEmbeddedModeCommand}">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <Border Grid.Column="0"
+                                                        Width="34"
+                                                        Height="34"
+                                                        CornerRadius="2"
+                                                        Background="{DynamicResource PawlyCardBackground}"
+                                                        BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                                        BorderThickness="1">
+                                                    <PathIcon Width="16"
+                                                              Height="16"
+                                                              Foreground="{DynamicResource PawlyAccentBrush}"
+                                                              Data="{DynamicResource PawlyIconSplit}" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.Editor.EmbeddedTitle}"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.Editor.EmbeddedSubtitle}"
+                                                               FontSize="11.5"
+                                                               Foreground="{DynamicResource PawlyTextMuted}" />
+                                                </StackPanel>
+                                                <Border Grid.Column="2"
+                                                        Classes="pawly-pill"
+                                                        Padding="8,2"
+                                                        IsVisible="{Binding IsEmbeddedMode}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.ActiveBadge}"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                            </Grid>
+
+                                            <TextBlock Text="{DynamicResource Loc.Settings.Editor.EmbeddedDesc}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       LineHeight="18"
+                                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <!-- 独立窗口模式选项 -->
+                                    <Button Classes="pawly-mode-card"
+                                            Classes.selected="{Binding IsStandaloneMode}"
+                                            Command="{Binding SelectStandaloneModeCommand}">
+                                        <StackPanel Spacing="8">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                <Border Grid.Column="0"
+                                                        Width="34"
+                                                        Height="34"
+                                                        CornerRadius="2"
+                                                        Background="{DynamicResource PawlyCardBackground}"
+                                                        BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                                        BorderThickness="1">
+                                                    <PathIcon Width="16"
+                                                              Height="16"
+                                                              Foreground="{DynamicResource PawlyAccentBrush}"
+                                                              Data="{DynamicResource PawlyIconWindow}" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.Editor.StandaloneTitle}"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.Editor.StandaloneSubtitle}"
+                                                               FontSize="11.5"
+                                                               Foreground="{DynamicResource PawlyTextMuted}" />
+                                                </StackPanel>
+                                                <Border Grid.Column="2"
+                                                        Classes="pawly-pill"
+                                                        Padding="8,2"
+                                                        IsVisible="{Binding IsStandaloneMode}"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{DynamicResource Loc.Settings.ActiveBadge}"
+                                                               FontSize="11"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                </Border>
+                                            </Grid>
+
+                                            <TextBlock Text="{DynamicResource Loc.Settings.Editor.StandaloneDesc}"
+                                                       FontSize="12"
+                                                       TextWrapping="Wrap"
+                                                       LineHeight="18"
+                                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="FormatsCategory" Classes="settings-category"
+                         Header="{DynamicResource Loc.Settings.Category.Formats}">
+                    <ScrollViewer Classes="settings-page"
+                                  Classes.pawly-settings-page-reveal="{Binding #FormatsCategory.IsSelected}">
+                        <ScrollViewer.RenderTransform>
+                            <TranslateTransform />
+                        </ScrollViewer.RenderTransform>
+                        <Border Classes="pawly-section">
+                            <StackPanel Spacing="14">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <StackPanel Grid.Column="0" Spacing="3">
+                                        <TextBlock Text="{DynamicResource Loc.Settings.FormatsSectionTitle}"
+                                                   FontSize="15.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                                        <TextBlock Text="{DynamicResource Loc.Settings.FormatsSectionDesc}"
+                                                   FontSize="12.5"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- 格式搜索框 -->
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <TextBox x:Name="FormatSearchBox"
+                                             Grid.Column="0"
+                                             Text="{Binding FormatSearchQuery, Mode=TwoWay}"
+                                             Watermark="{DynamicResource Loc.Settings.Formats.SearchPlaceholder}"
+                                             FontSize="13" />
+                                    <Button x:Name="ClearFormatSearchButton"
+                                            Grid.Column="1"
+                                            Classes="pawly-ghost"
+                                            Padding="10,6"
+                                            IsVisible="{Binding HasFormatSearchQuery}"
+                                            Command="{Binding ClearFormatSearchCommand}"
+                                            Content="{DynamicResource Loc.Common.Clear}" />
+                                </Grid>
+
+                                <!-- 紧凑型 Pi 极简格式列表 -->
+                                <Border BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="2"
+                                        Background="{DynamicResource PawlyCardBackground}"
+                                        ClipToBounds="True"
+                                        IsVisible="{Binding HasMatchingFormatItems}">
+                                    <ItemsControl x:Name="FormatPreferencesList"
+                                                  ItemsSource="{Binding FilteredFormatItems}"
+                                                  Margin="0,0,0,-1">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Spacing="0" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:FormatPreferenceListItemViewModel">
+                                                <Button Classes="format-list-row"
+                                                        Command="{Binding OpenCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <Grid ColumnDefinitions="52,186,*,Auto" ColumnSpacing="10">
+                                                        <Border Grid.Column="0"
+                                                                Height="22"
+                                                                CornerRadius="2"
+                                                                Background="{DynamicResource PawlySubtleSurface}"
+                                                                BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                                                BorderThickness="1"
+                                                                VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding BadgeText}"
+                                                                       FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                                                       FontSize="10.5"
+                                                                       FontWeight="Bold"
+                                                                       HorizontalAlignment="Center"
+                                                                       VerticalAlignment="Center"
+                                                                       Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                        </Border>
+
+                                                        <TextBlock Grid.Column="1"
+                                                                   Text="{Binding Title}"
+                                                                   FontSize="12.5"
+                                                                   FontWeight="SemiBold"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center"
+                                                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+
+                                                        <TextBlock Grid.Column="2"
+                                                                   Text="{Binding SummaryText}"
+                                                                   FontSize="11.5"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   VerticalAlignment="Center"
+                                                                   ToolTip.Tip="{Binding SummaryText}"
+                                                                   Foreground="{DynamicResource PawlyTextMuted}" />
+
+                                                        <PathIcon Grid.Column="3"
+                                                                  Width="11"
+                                                                  Height="11"
+                                                                  VerticalAlignment="Center"
+                                                                  Foreground="{DynamicResource PawlyTextMuted}"
+                                                                  Data="{DynamicResource PawlyIconChevronRight}" />
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+
+                                <!-- 搜索无结果 -->
+                                <Border IsVisible="{Binding ShowEmptyFormatSearchState}"
+                                        Background="{DynamicResource PawlySubtleSurface}"
+                                        BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="2"
+                                        Padding="16,14">
+                                    <TextBlock Text="{DynamicResource Loc.Settings.Formats.EmptySearch}"
+                                               FontSize="12.5"
+                                               HorizontalAlignment="Center"
+                                               Foreground="{DynamicResource PawlyTextMuted}" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="UpdateCategory" Classes="settings-category"
+                         Header="{DynamicResource Loc.Update.Category}">
+                    <ScrollViewer Classes="settings-page"
+                                  Classes.pawly-settings-page-reveal="{Binding #UpdateCategory.IsSelected}">
+                        <ScrollViewer.RenderTransform>
+                            <TranslateTransform />
+                        </ScrollViewer.RenderTransform>
+                        <StackPanel Spacing="12" Margin="0,0,12,12">
+                            <Border Classes="pawly-card" Padding="18,16">
+                                <StackPanel Spacing="14">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                        <Border Width="38" Height="38" CornerRadius="8" VerticalAlignment="Top"
+                                                Background="{DynamicResource PawlySubtleSurface}">
+                                            <PathIcon Width="19" Height="19" Data="{DynamicResource PawlyIconRefresh}"
+                                                      Foreground="{DynamicResource PawlyTextPrimary}" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Spacing="4">
+                                            <TextBlock Text="{Binding Updates.CurrentVersionText}" FontSize="18" FontWeight="SemiBold"
+                                                       TextWrapping="Wrap" Foreground="{DynamicResource PawlyTextPrimary}" />
+                                            <TextBlock x:Name="UpdateStatusText" Text="{Binding Updates.StatusText}" TextWrapping="Wrap"
+                                                       AutomationProperties.LiveSetting="Polite"
+                                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <WrapPanel ItemSpacing="10" LineSpacing="5" IsVisible="{Binding Updates.HasAvailableVersion}">
+                                        <Border Classes="pawly-subtle-pill" Padding="8,3">
+                                            <TextBlock Text="{Binding Updates.AvailableVersionText}" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Updates.DownloadSizeText}" IsVisible="{Binding Updates.ShowDownloadAction}"
+                                                   FontSize="12" VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                                    </WrapPanel>
+                                    <ProgressBar Height="3" IsVisible="{Binding Updates.IsChecking}" IsIndeterminate="{Binding Updates.IsChecking}"
+                                                 AutomationProperties.Name="{DynamicResource Loc.Update.Checking}" />
+                                    <StackPanel Spacing="5" IsVisible="{Binding Updates.IsDownloading}">
+                                        <ProgressBar Height="6" Minimum="0" Maximum="100" Value="{Binding Updates.DownloadProgress}"
+                                                     AutomationProperties.Name="{DynamicResource Loc.Update.Downloading}" />
+                                        <TextBlock Text="{Binding Updates.ProgressText}" FontSize="12"
+                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                                    </StackPanel>
+                                    <WrapPanel ItemSpacing="8" LineSpacing="8" IsVisible="{Binding Updates.IsConfigured}">
+                                        <Button x:Name="UpdateCheckButton" Classes.pawly-primary="{Binding !Updates.HasPrimaryUpdateAction}"
+                                                Classes.pawly-ghost="{Binding Updates.HasPrimaryUpdateAction}"
+                                                Content="{DynamicResource Loc.Update.Check}" Command="{Binding Updates.CheckNowCommand}"
+                                                IsVisible="{Binding Updates.ShowCheckAction}" IsEnabled="{Binding Updates.CanCheck}" />
+                                        <Button Classes="pawly-primary" Content="{DynamicResource Loc.Update.Download}"
+                                                Command="{Binding Updates.DownloadCommand}" IsVisible="{Binding Updates.ShowDownloadAction}" />
+                                        <Button Classes="pawly-ghost" Content="{DynamicResource Loc.Common.Cancel}"
+                                                Command="{Binding Updates.CancelOperationCommand}" IsVisible="{Binding Updates.IsBusy}" />
+                                        <Button Classes="pawly-primary" Content="{Binding Updates.RestartLabel}"
+                                                Command="{Binding Updates.RestartCommand}" IsVisible="{Binding Updates.CanRestart}" />
+                                        <Button Classes.pawly-primary="{Binding Updates.UsePrimaryInstallerAction}"
+                                                Classes.pawly-ghost="{Binding !Updates.UsePrimaryInstallerAction}"
+                                                Content="{DynamicResource Loc.Update.OpenInstaller}" Command="{Binding Updates.OpenInstallerCommand}"
+                                                IsVisible="{Binding Updates.HasInstaller}" IsEnabled="{Binding !Updates.IsBusy}" />
+                                    </WrapPanel>
+                                    <Border BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0"
+                                            Padding="0,8,0,0" IsVisible="{Binding Updates.IsConfigured}">
+                                        <CheckBox Content="{DynamicResource Loc.Update.AutoCheck}" IsChecked="{Binding Updates.AutoCheck}" />
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                            <Border Classes="pawly-card" Padding="18,16" IsVisible="{Binding Updates.HasReleaseNotes}">
+                                <StackPanel Spacing="7">
+                                    <TextBlock Text="{DynamicResource Loc.Update.ReleaseNotes}" FontSize="15.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                    <TextBlock Text="{Binding Updates.ReleaseNotes}" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+                <TabItem x:Name="DataCategory" Classes="settings-category"
+                         Header="{DynamicResource Loc.Data.Title}">
+                    <ScrollViewer Classes="pawly-settings-page-reveal"
+                                  Classes.pawly-settings-page-reveal="{Binding #DataCategory.IsSelected}">
+                        <StackPanel x:Name="LocalDataActions" Spacing="12" Margin="2,8,12,16">
+                            <TextBlock Text="{DynamicResource Loc.Data.Title}" FontSize="20" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource Loc.Data.Description}" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                <Button Classes="pawly-ghost" Content="{DynamicResource Loc.Data.OpenFolder}" Click="OnOpenDataFolder" />
+                                <Button Classes="pawly-primary" Content="{DynamicResource Loc.Data.Backup}" Click="OnBackupData" />
+                                <Button Classes="pawly-ghost" Content="{DynamicResource Loc.Data.Restore}" Click="OnRestoreData" />
+                                <Button Classes="pawly-ghost" Content="{DynamicResource Loc.Data.Diagnostics}" Click="OnReviewDiagnostics" />
+                            </WrapPanel>
+                            <TextBlock x:Name="LocalDataStatus" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Grid>
+
+        <!-- 独立格式设置模态弹窗（复用 PawlyAgent 灰色遮罩与淡入上浮动效） -->
+        <ContentControl IsVisible="{Binding FormatModal.IsOpen}"
+                        Content="{Binding FormatModal}"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+            <ContentControl.ContentTemplate>
+                <DataTemplate DataType="vm:FormatPreferenceModalViewModel">
+                    <views:FormatPreferencesModalView x:Name="FormatPreferencesModal" />
+                </DataTemplate>
+            </ContentControl.ContentTemplate>
+        </ContentControl>
+    </Grid>
+</UserControl>

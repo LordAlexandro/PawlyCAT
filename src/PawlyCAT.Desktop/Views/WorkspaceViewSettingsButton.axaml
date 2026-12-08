@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             x:Class="PawlyCAT.Desktop.Views.WorkspaceViewSettingsButton"
+             x:DataType="vm:ProjectWorkspaceViewModel">
+    <Button Classes="pawly-ghost" Padding="8,4"
+            AutomationProperties.Name="{DynamicResource Loc.Workspace.ViewSettings}">
+        <StackPanel Orientation="Horizontal" Spacing="5">
+            <TextBlock Text="{DynamicResource Loc.Workspace.ViewSettings}" FontSize="12" VerticalAlignment="Center" />
+            <PathIcon Width="10" Height="10" VerticalAlignment="Center"
+                      Foreground="{DynamicResource PawlyTextSecondary}"
+                      Data="{DynamicResource PawlyIconChevronDown}" />
+        </StackPanel>
+        <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel MinWidth="166" Spacing="4">
+                    <ItemsControl ItemsSource="{Binding WorkspaceTools}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:WorkspaceToolVisibilityViewModel">
+                                <CheckBox Content="{Binding Title}" MinHeight="28"
+                                          HorizontalAlignment="Stretch"
+                                          IsChecked="{Binding IsVisible, Mode=TwoWay}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Height="1" Margin="0,2" Background="{DynamicResource PawlyBorderBrush}" />
+                    <Button Classes="pawly-ghost" HorizontalAlignment="Stretch" Padding="8,4"
+                            Command="{Binding ResetLayoutCommand}"
+                            Content="{DynamicResource Loc.Shell.ResetLayout}"
+                            ToolTip.Tip="{DynamicResource Loc.Shell.ResetLayoutTooltip}" />
+                </StackPanel>
+            </Flyout>
+        </Button.Flyout>
+    </Button>
+</UserControl>

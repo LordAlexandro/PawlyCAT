@@ -1,0 +1,609 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             mc:Ignorable="d"
+             d:DesignWidth="760"
+             d:DesignHeight="540"
+             x:Class="PawlyCAT.Desktop.Views.FormatPreferencesModalView"
+             x:DataType="vm:FormatPreferenceModalViewModel">
+    <Grid x:Name="FormatModalOverlay"
+          Classes="pawly-modal-backdrop"
+          IsVisible="{Binding IsOpen}"
+          Background="{DynamicResource PawlyOverlayBackdrop}">
+        <!-- 点击灰色遮罩空白处取消并关闭 -->
+        <Border x:Name="FormatModalBackdrop"
+                Background="Transparent"
+                PointerPressed="OnBackdropPointerPressed" />
+
+        <Border x:Name="FormatModalHost"
+                Classes="pawly-card"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                MaxWidth="560"
+                MinWidth="460"
+                Margin="24"
+                Padding="22,20"
+                BoxShadow="0 18 42 0 #330F172A">
+            <StackPanel Spacing="16">
+                <!-- 标题栏 -->
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <Border Grid.Column="0"
+                            Width="40"
+                            Height="40"
+                            CornerRadius="2"
+                            Background="{DynamicResource PawlyAccentSoftBrush}"
+                            BorderBrush="{DynamicResource PawlyAccentBorderBrush}"
+                            BorderThickness="1">
+                        <TextBlock Text="{Binding FormatBadgeText}"
+                                   FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                   FontSize="12"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource PawlyAccentBrush}" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="{Binding ModalTitle}"
+                                   FontSize="16.5"
+                                   FontWeight="Bold"
+                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                        <TextBlock Text="{Binding ModalSubtitle}"
+                                   FontSize="12"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                    </StackPanel>
+
+                    <Button x:Name="FormatModalCloseButton"
+                            Grid.Column="2"
+                            Classes="pawly-ghost"
+                            Width="30"
+                            Height="30"
+                            Padding="0"
+                            VerticalAlignment="Top"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            Command="{Binding CancelCommand}"
+                            ToolTip.Tip="{DynamicResource Loc.Common.Close}">
+                        <PathIcon Width="11"
+                                  Height="11"
+                                  Foreground="{DynamicResource PawlyTextSecondary}"
+                                  Data="{DynamicResource PawlyIconClose}" />
+                    </Button>
+                </Grid>
+
+                <Border Height="1" Background="{DynamicResource PawlyBorderBrush}" Opacity="0.7" />
+
+                <!-- TXT 专项设置（真实生效选项） -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsTxt}">
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Txt.MonospaceTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Txt.MonospaceDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="TxtMonospaceToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftTxtUseMonospaceFont, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Txt.WhitespaceTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Txt.WhitespaceDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="TxtWhitespaceToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftTxtShowWhitespaceMarkers, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Txt.TrimTrailingTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Txt.TrimTrailingDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="TxtTrimTrailingToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftTxtTrimTrailingWhitespaceOnSave, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!-- DOCX 专项设置 -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsDocx}">
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="DocxShowTagsToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftDocxShowFormatTags, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Docx.HeadersFootersTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Docx.HeadersFootersDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="DocxHeadersFootersToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftDocxIncludeHeadersFooters, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Docx.NotesCommentsTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Docx.NotesCommentsDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="DocxNotesCommentsToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftDocxIncludeNotesComments, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.NewImportAppliesHint}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource PawlyTextMuted}" />
+                </StackPanel>
+
+                <!-- XLSX 专项设置 -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsXlsx}">
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="XlsxShowTagsToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftXlsxShowFormatTags, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Xlsx.HiddenSheetsTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Xlsx.HiddenSheetsDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="XlsxHiddenSheetsToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftXlsxIncludeHiddenSheets, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.NewImportAppliesHint}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource PawlyTextMuted}" />
+                </StackPanel>
+
+                <!-- PPTX 专项设置 -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsPptx}">
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="PptxShowTagsToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftPptxShowFormatTags, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="{DynamicResource Loc.Settings.Formats.Pptx.WorkspaceToggleHint}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource PawlyTextMuted}" />
+                </StackPanel>
+
+                <!-- Markdown 专项设置 -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsMarkdown}">
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="MarkdownShowTagsToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftMarkdownShowFormatTags, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Markdown.InlineTagsTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Markdown.InlineTagsDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="MarkdownInlineTagsToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftMarkdownPreserveInlineTags, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Markdown.FrontmatterTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Markdown.FrontmatterDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="MarkdownFrontmatterToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftMarkdownExtractFrontmatter, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.NewImportAppliesHint}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource PawlyTextMuted}" />
+                </StackPanel>
+
+                <!-- HTML 专项设置 -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsHtml}">
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="HtmlShowTagsToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftHtmlShowFormatTags, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Html.AttributesTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Html.AttributesDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="HtmlAttributesToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftHtmlExtractTranslatableAttributes, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.NewImportAppliesHint}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource PawlyTextMuted}" />
+                </StackPanel>
+
+                <!-- 通用可扩展格式专项设置（CSV/TSV、RTF、JSON/YAML/PO/XML/KV、字幕、XLIFF、ODF/EPUB/IDML） -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsGenericConfigurable}">
+                    <Border IsVisible="{Binding ShowGenericTagsOption}"
+                            Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ShowFormatTagsDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="GenericShowTagsToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftGenericShowFormatTags, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border IsVisible="{Binding ShowGenericPlaceholdersOption}"
+                            Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ProtectPlaceholdersTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ProtectPlaceholdersDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="GenericPlaceholdersToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftGenericProtectPlaceholders, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border IsVisible="{Binding ShowGenericImportExistingOption}"
+                            Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ImportExistingTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Common.ImportExistingDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="GenericImportExistingToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftGenericImportExistingTranslations, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border IsVisible="{Binding IsCsv}"
+                            Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="2"
+                            Padding="14,11">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Csv.HasHeaderTitle}"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <TextBlock Text="{DynamicResource Loc.Settings.Formats.Csv.HasHeaderDesc}"
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                            </StackPanel>
+                            <ToggleSwitch x:Name="CsvHasHeaderToggle"
+                                          Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          OnContent=""
+                                          OffContent=""
+                                          IsChecked="{Binding DraftCsvHasHeaderRow, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <TextBlock IsVisible="{Binding ShowGenericImportScopeHint}"
+                               Text="{DynamicResource Loc.Settings.Formats.Common.NewImportAppliesHint}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource PawlyTextMuted}" />
+                    <TextBlock IsVisible="{Binding ShowGenericWorkspaceToggleHint}"
+                               Text="{DynamicResource Loc.Settings.Formats.Pptx.WorkspaceToggleHint}"
+                               FontSize="11.5"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource PawlyTextMuted}" />
+                </StackPanel>
+
+                <!-- 底部操作栏：取消（丢弃草稿） / 保存 -->
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            Spacing="10"
+                            Margin="0,4,0,0">
+                    <Button x:Name="FormatModalCancelButton"
+                            Classes="pawly-ghost"
+                            Padding="14,7"
+                            Command="{Binding CancelCommand}"
+                            Content="{DynamicResource Loc.Common.Cancel}" />
+                    <Button x:Name="FormatModalSaveButton"
+                            Classes="pawly-primary"
+                            Padding="16,7"
+                            Command="{Binding SaveCommand}"
+                            Content="{DynamicResource Loc.Common.Save}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup Condition="'$(CODEX_SANDBOX_NETWORK_DISABLED)' == '1'">
+    <!-- The sandbox cannot query the NuGet audit feed. -->
+    <NuGetAudit>false</NuGetAudit>
+    <!-- The Windows sandbox cache may omit developer packages such as the test SDK. -->
+    <RestoreSources Condition="'$(RestoreSources)' == '' And Exists('$(UserProfile)\.nuget\packages')">$(UserProfile)\.nuget\packages</RestoreSources>
+    <!-- Skip Avalonia build telemetry, which writes outside the workspace. -->
+    <UsedAvaloniaProducts Condition="'$(MSBuildProjectName)' == 'PawlyCAT.Desktop'"></UsedAvaloniaProducts>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'PawlyCAT.Core' Or '$(MSBuildProjectName)' == 'PawlyCAT.Updater'">
+    <AssemblyMetadata Include="PawlyCAT.UpdateFeed" Value="$(PawlyCATUpdateFeed)" Condition="'$(PawlyCATUpdateFeed)' != ''" />
+    <AssemblyMetadata Include="PawlyCAT.UpdateRootKey" Value="$(PawlyCATUpdateRootKey)" Condition="'$(PawlyCATUpdateRootKey)' != ''" />
+    <AssemblyMetadata Include="PawlyCAT.UpdateVerificationInstance" Value="$(PawlyCATUpdateVerificationInstance)" Condition="'$(PawlyCATUpdateVerificationInstance)' != ''" />
+  </ItemGroup>
+</Project>

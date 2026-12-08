@@ -1,0 +1,348 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+             mc:Ignorable="d"
+             d:DesignWidth="960"
+             d:DesignHeight="680"
+             x:Class="PawlyCAT.Desktop.Views.AgentSettingsView"
+             x:DataType="vm:AgentSettingsViewModel">
+    <UserControl.Styles>
+        <Style Selector="ScrollViewer.agent-settings-root">
+            <Setter Property="Background" Value="{DynamicResource PawlyWindowBackground}" />
+        </Style>
+        <Style Selector="ScrollViewer.agent-settings-root.modal">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Grid.agent-settings-container">
+            <Setter Property="Margin" Value="24" />
+        </Style>
+        <Style Selector="Grid.agent-settings-container.modal">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Border.agent-settings-card.modal">
+            <Setter Property="BoxShadow" Value="0 20 48 0 #3A0F172A" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer x:Name="RootScrollViewer"
+                  Classes="agent-settings-root"
+                  Classes.modal="{Binding IsModalMode}"
+                  HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+        <Grid Classes="agent-settings-container"
+              Classes.modal="{Binding IsModalMode}"
+              VerticalAlignment="Stretch"
+              HorizontalAlignment="Stretch">
+            <!-- 居中配置卡片窗口：稳定最大宽度 640px，视口变窄时响应式收缩不溢出 -->
+            <Border x:Name="ConfigCard"
+                    Classes="pawly-card agent-settings-card"
+                    Classes.modal="{Binding IsModalMode}"
+                    MaxWidth="640"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Center"
+                    Padding="24,22">
+                <StackPanel Spacing="14">
+                    <!-- 卡片顶部：品牌图标 + 标题/说明 + 模型连接状态徽章 + 模态关闭按钮 -->
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+                        <Border Grid.Column="0"
+                                Width="38"
+                                Height="38"
+                                CornerRadius="2"
+                                VerticalAlignment="Top"
+                                Background="{DynamicResource PawlyAccentSoftBrush}"
+                                BorderBrush="{DynamicResource PawlyAccentBorderBrush}"
+                                BorderThickness="1">
+                            <PathIcon Width="18"
+                                      Height="18"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Foreground="{DynamicResource PawlyAccentBrush}"
+                                      Data="{DynamicResource PawlyIconSparkle}" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Loc.AgentSettings.Title}"
+                                       FontSize="17"
+                                       FontWeight="Bold"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                            <TextBlock Text="{DynamicResource Loc.AgentSettings.Subtitle}"
+                                       FontSize="12.5"
+                                       LineHeight="18"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                        </StackPanel>
+
+                        <!-- 模型连接状态胶囊 -->
+                        <Panel Grid.Column="2" VerticalAlignment="Top">
+                            <Border Classes="pawly-emerald-pill" IsVisible="{Binding IsConnectionVerified}">
+                                <TextBlock Text="{Binding ConnectionStatusBadgeText}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlySuccessBrush}" />
+                            </Border>
+                            <Border Classes="pawly-sky-pill" IsVisible="{Binding IsTestingAgentConnection}">
+                                <TextBlock Text="{Binding ConnectionStatusBadgeText}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyInfoBrush}" />
+                            </Border>
+                            <Border CornerRadius="2"
+                                    Padding="9,3"
+                                    BorderThickness="1"
+                                    Background="{DynamicResource PawlyDangerSoftBrush}"
+                                    BorderBrush="{DynamicResource PawlyDangerBorderBrush}"
+                                    IsVisible="{Binding IsAgentConnectionFailure}">
+                                <TextBlock Text="{Binding ConnectionStatusBadgeText}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyDangerBrush}" />
+                            </Border>
+                            <Border Classes="pawly-subtle-pill" IsVisible="{Binding IsConnectionStatusNeutral}">
+                                <TextBlock Text="{Binding ConnectionStatusBadgeText}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyTextMuted}" />
+                            </Border>
+                        </Panel>
+
+                        <!-- 模态关闭按钮（始终可点击，绝不因测试失败/未验证而锁死） -->
+                        <Button x:Name="ModalCloseButton"
+                                Grid.Column="3"
+                                Classes="pawly-ghost"
+                                Width="30"
+                                Height="30"
+                                Padding="0"
+                                VerticalAlignment="Top"
+                                IsVisible="{Binding CanCloseModal}"
+                                Command="{Binding CloseModalCommand}"
+                                ToolTip.Tip="{DynamicResource Loc.AgentSettings.CloseModalTooltip}">
+                            <PathIcon Width="13"
+                                      Height="13"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Foreground="{DynamicResource PawlyTextSecondary}"
+                                      Data="{DynamicResource PawlyIconClose}" />
+                        </Button>
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource PawlyBorderBrush}" />
+
+                    <!-- 配置表单字段（单列紧凑分层，避免窄屏溢出） -->
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="{DynamicResource Loc.Settings.Agent.BaseUrlLabel}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <TextBox x:Name="BaseUrlTextBox"
+                                     Text="{Binding AgentBaseUrl, Mode=TwoWay}"
+                                     Watermark="{DynamicResource Loc.Settings.Agent.BaseUrlPlaceholder}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="{DynamicResource Loc.Settings.Agent.ApiKeyLabel}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <TextBox x:Name="ApiKeyTextBox"
+                                     Text="{Binding AgentApiKey, Mode=TwoWay}"
+                                     PasswordChar="•"
+                                     Watermark="{DynamicResource Loc.Settings.Agent.ApiKeyPlaceholder}" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="{DynamicResource Loc.Settings.Agent.ModelLabel}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <ComboBox x:Name="ModelComboBox"
+                                          Grid.Column="0"
+                                          ItemsSource="{Binding AgentAvailableModels}"
+                                          Text="{Binding AgentModel, Mode=TwoWay}"
+                                          IsEditable="True"
+                                          HorizontalAlignment="Stretch"
+                                          PlaceholderText="{DynamicResource Loc.Settings.Agent.ModelPlaceholder}" />
+                                <Button Grid.Column="1"
+                                        Classes="pawly-ghost"
+                                        Padding="11,6"
+                                        VerticalAlignment="Stretch"
+                                        IsEnabled="{Binding CanFetchAgentModels}"
+                                        Command="{Binding FetchAgentModelsCommand}"
+                                        ToolTip.Tip="{DynamicResource Loc.Settings.Agent.FetchModelsTooltip}">
+                                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                        <PathIcon Width="13"
+                                                  Height="13"
+                                                  Foreground="{DynamicResource PawlyTextSecondary}"
+                                                  Data="{DynamicResource PawlyIconRefresh}" />
+                                        <TextBlock Text="{Binding FetchModelsButtonText}"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+
+                            <Border IsVisible="{Binding HasAgentModelsStatus}"
+                                    CornerRadius="6"
+                                    Padding="8,5"
+                                    BorderThickness="1"
+                                    Background="{DynamicResource PawlySubtleSurface}"
+                                    BorderBrush="{DynamicResource PawlyBorderBrush}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock Text="{Binding AgentModelsStatusText}"
+                                               IsVisible="{Binding IsFetchingAgentModels}"
+                                               FontSize="11.5"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                                    <TextBlock Text="{Binding AgentModelsStatusText}"
+                                               IsVisible="{Binding IsFetchModelsSuccess}"
+                                               FontSize="11.5"
+                                               FontWeight="Medium"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource PawlySuccessBrush}" />
+                                    <TextBlock Text="{Binding AgentModelsStatusText}"
+                                               IsVisible="{Binding IsFetchModelsFailure}"
+                                               FontSize="11.5"
+                                               FontWeight="Medium"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource PawlyDangerBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="{DynamicResource Loc.Settings.Agent.ThinkingLevelLabel}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                            <ComboBox ItemsSource="{Binding ThinkingLevels}"
+                                      SelectedItem="{Binding AgentThinkingLevel, Mode=TwoWay}"
+                                      HorizontalAlignment="Stretch" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- API Key 加密持久化警告 -->
+                    <Border IsVisible="{Binding HasApiKeyPersistenceWarning}"
+                            CornerRadius="2"
+                            Padding="12,9"
+                            BorderThickness="1"
+                            Background="{DynamicResource PawlyWarningSoftBrush}"
+                            BorderBrush="{DynamicResource PawlyTbTagBorder}">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="{Binding ApiKeyPersistenceWarningTitle}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PawlyWarningBrush}" />
+                            <TextBlock Text="{Binding ApiKeyPersistenceWarningText}"
+                                       FontSize="11.5"
+                                       LineHeight="17"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PawlyTextPrimary}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 模型连接测试状态反馈条 -->
+                    <Border x:Name="ConnectionStatusBanner"
+                            IsVisible="{Binding HasAgentConnectionStatus}"
+                            CornerRadius="2"
+                            Padding="10,8"
+                            BorderThickness="1"
+                            Background="{DynamicResource PawlySubtleSurface}"
+                            BorderBrush="{DynamicResource PawlyBorderBrush}">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding AgentConnectionStatusText}"
+                                       IsVisible="{Binding IsAgentConnectionSuccess}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PawlySuccessBrush}" />
+                            <TextBlock Text="{Binding AgentConnectionStatusText}"
+                                       IsVisible="{Binding IsAgentConnectionFailure}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PawlyDangerBrush}" />
+                            <TextBlock Text="{Binding AgentConnectionStatusText}"
+                                       IsVisible="{Binding IsAgentConnectionNeutralStatus}"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Height="1" Background="{DynamicResource PawlyBorderBrush}" />
+
+                    <!-- 底部操作栏 -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <Panel Grid.Column="0">
+                            <!-- 首次独立卡片模式：验证通过后可点击返回对话 -->
+                            <Button Classes="pawly-ghost"
+                                    Padding="12,7"
+                                    IsVisible="{Binding CanReturnToChat}"
+                                    Command="{Binding ReturnToChatCommand}"
+                                    ToolTip.Tip="{DynamicResource Loc.AgentSettings.ReturnToChatTooltip}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="13"
+                                              Height="13"
+                                              Foreground="{DynamicResource PawlyTextSecondary}"
+                                              Data="{DynamicResource PawlyIconBack}" />
+                                    <TextBlock Text="{DynamicResource Loc.AgentSettings.ReturnToChatBtn}"
+                                               FontSize="12.5"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <!-- 模态卡片模式：始终支持关闭/取消回到原对话 -->
+                            <Button x:Name="ModalCancelButton"
+                                    Classes="pawly-ghost"
+                                    Padding="14,7"
+                                    IsVisible="{Binding CanCloseModal}"
+                                    Command="{Binding CloseModalCommand}"
+                                    ToolTip.Tip="{DynamicResource Loc.AgentSettings.CloseModalTooltip}">
+                                <TextBlock Text="{Binding ModalCloseButtonText}"
+                                           FontSize="12.5"
+                                           VerticalAlignment="Center" />
+                            </Button>
+                        </Panel>
+
+                        <StackPanel Grid.Column="2"
+                                    Orientation="Horizontal"
+                                    Spacing="8"
+                                    VerticalAlignment="Center">
+                            <Button x:Name="CancelTestButton"
+                                    Classes="pawly-danger-ghost"
+                                    Padding="12,7"
+                                    IsVisible="{Binding CanCancelTestConnection}"
+                                    Command="{Binding CancelTestAgentConnectionCommand}"
+                                    ToolTip.Tip="{DynamicResource Loc.Settings.Agent.CancelTestTooltip}">
+                                <TextBlock Text="{DynamicResource Loc.Settings.Agent.CancelTestButton}"
+                                           FontSize="12.5"
+                                           VerticalAlignment="Center" />
+                            </Button>
+
+                            <Button x:Name="TestConnectionButton"
+                                    Classes="pawly-primary"
+                                    Padding="16,7"
+                                    IsEnabled="{Binding CanTestAgentConnection}"
+                                    Command="{Binding TestAgentConnectionCommand}"
+                                    ToolTip.Tip="{DynamicResource Loc.Settings.Agent.TestTooltip}">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <PathIcon Width="13"
+                                              Height="13"
+                                              Data="{DynamicResource PawlyIconCheck}" />
+                                    <TextBlock Text="{Binding TestConnectionButtonText}"
+                                               FontSize="12.5"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,229 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:PawlyCAT.Desktop.Controls"
+             x:Class="PawlyCAT.Desktop.Controls.LanguagePicker"
+             x:Name="Root"
+             x:DataType="controls:LanguagePicker">
+    <Panel>
+        <Button x:Name="TriggerButton"
+                Classes="pawly-picker-trigger"
+                Classes.open="{Binding #Root.IsDropdownOpen}"
+                Click="OnTriggerClicked">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Background="Transparent">
+                <controls:LanguageBadge Grid.Column="0"
+                                        Language="{Binding #Root.SelectedLanguage}"
+                                        LabelFontSize="12.5"
+                                        LabelFontWeight="Medium"
+                                        LabelForeground="{DynamicResource PawlyTextPrimary}" />
+                <PathIcon Grid.Column="1"
+                          Width="12"
+                          Height="12"
+                          Classes="pawly-chevron-rotatable"
+                          Classes.open="{Binding #Root.IsDropdownOpen}"
+                          Foreground="{DynamicResource PawlyTextMuted}"
+                          VerticalAlignment="Center"
+                          Data="{DynamicResource PawlyIconChevronDown}" />
+            </Grid>
+        </Button>
+
+        <Popup x:Name="DropdownPopup"
+               PlacementTarget="{Binding #TriggerButton}"
+               Placement="BottomEdgeAlignedLeft"
+               VerticalOffset="4"
+               IsLightDismissEnabled="True"
+               IsOpen="{Binding #Root.IsDropdownOpen, Mode=TwoWay}"
+               Opened="OnPopupOpened"
+               Closed="OnPopupClosed">
+            <Border Classes="pawly-dropdown-surface"
+                    Classes.open="{Binding #Root.IsDropdownOpen}"
+                    Background="{DynamicResource PawlyCardBackground}"
+                    BorderBrush="{DynamicResource PawlyBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8"
+                    Padding="8"
+                    MinWidth="260"
+                    Width="{Binding #TriggerButton.Bounds.Width}"
+                    BoxShadow="0 10 28 0 #260F172A">
+                <Border.RenderTransform>
+                    <TranslateTransform />
+                </Border.RenderTransform>
+                <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" MaxHeight="360">
+                    <!-- Row 0: 顶部搜索框 -->
+                    <Border Grid.Row="0" Classes="pawly-search-box" Padding="8,4" Margin="0,0,0,6">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                            <PathIcon Grid.Column="0"
+                                      Width="13"
+                                      Height="13"
+                                      Foreground="{DynamicResource PawlyTextMuted}"
+                                      VerticalAlignment="Center"
+                                      Data="{DynamicResource PawlyIconSearch}" />
+                            <TextBox x:Name="SearchBox"
+                                     Grid.Column="1"
+                                     Text="{Binding #Root.SearchQuery, Mode=TwoWay}"
+                                     Watermark="{DynamicResource Loc.Language.SearchPlaceholder}"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     Padding="0"
+                                     MinHeight="24"
+                                     FontSize="12"
+                                     VerticalContentAlignment="Center"
+                                     KeyDown="OnSearchBoxKeyDown" />
+                            <Button Grid.Column="2"
+                                    Classes="pawly-icon-ghost"
+                                    Width="20"
+                                    Height="20"
+                                    Padding="0"
+                                    IsVisible="{Binding #Root.HasSearchQuery}"
+                                    Click="OnClearSearchClicked"
+                                    ToolTip.Tip="{DynamicResource Loc.Language.ClearSearchTooltip}">
+                                <PathIcon Width="10"
+                                          Height="10"
+                                          Foreground="{DynamicResource PawlyTextMuted}"
+                                          Data="{DynamicResource PawlyIconClose}" />
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <!-- Row 1: 可选「不指定」置顶 -->
+                    <Button Grid.Row="1"
+                            Classes="pawly-picker-item"
+                            Classes.active="{Binding #Root.IsUnspecifiedSelected}"
+                            IsVisible="{Binding #Root.ShowUnspecifiedRow}"
+                            Margin="0,0,0,4"
+                            Click="OnUnspecifiedClicked">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" Background="Transparent">
+                            <PathIcon Grid.Column="0"
+                                      Width="15"
+                                      Height="15"
+                                      Foreground="{DynamicResource PawlyTextMuted}"
+                                      Data="{DynamicResource PawlyIconGlobe}" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{DynamicResource Loc.Language.Unspecified}"
+                                       FontSize="12.5"
+                                       Foreground="{DynamicResource PawlyTextPrimary}"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </Button>
+
+                    <!-- Row 2: 分栏 1「常用语言」（最多 5 个置顶快照，按真实选择次数降序） -->
+                    <StackPanel Grid.Row="2" Spacing="3" IsVisible="{Binding #Root.HasFrequentItems}" Margin="0,0,0,4">
+                        <TextBlock Text="{DynamicResource Loc.Language.Frequent}"
+                                   Margin="8,2,8,1"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PawlyTextMuted}" />
+                        <ItemsControl ItemsSource="{Binding #Root.FrequentItems}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="controls:LanguagePickerItem">
+                                    <Button Classes="pawly-picker-item"
+                                            Classes.active="{Binding IsSelected}"
+                                            Tag="{Binding Option}"
+                                            Click="OnLanguageItemClicked">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Background="Transparent">
+                                            <Image Grid.Column="0"
+                                                   Width="16"
+                                                   Height="16"
+                                                   Source="{Binding Option.FlagIcon}"
+                                                   Stretch="Uniform"
+                                                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                   VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Option.DisplayText}"
+                                                       FontSize="12.5"
+                                                       Foreground="{DynamicResource PawlyTextPrimary}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding CountLabel}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource PawlyTextMuted}"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Border Height="1"
+                                Margin="6,4,6,2"
+                                Background="{DynamicResource PawlyBorderBrush}"
+                                IsVisible="{Binding #Root.HasAllItems}" />
+                    </StackPanel>
+
+                    <!-- Row 3: 分栏 2「全部语言」（虚拟化列表，静态快照不重遍历，包含常用语种不排除） -->
+                    <Grid Grid.Row="3" RowDefinitions="Auto,*" IsVisible="{Binding #Root.HasAllItems}">
+                        <TextBlock Grid.Row="0"
+                                   Text="{DynamicResource Loc.Language.All}"
+                                   Margin="8,2,8,3"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource PawlyTextMuted}" />
+                        <ListBox Grid.Row="1"
+                                 ItemsSource="{Binding #Root.FilteredAllItems}"
+                                 MaxHeight="210"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 Padding="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.Styles>
+                                <Style Selector="ListBoxItem">
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="Margin" Value="0" />
+                                    <Setter Property="MinHeight" Value="0" />
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                </Style>
+                                <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+                                    <Setter Property="Background" Value="Transparent" />
+                                </Style>
+                                <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+                                    <Setter Property="Background" Value="Transparent" />
+                                </Style>
+                            </ListBox.Styles>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="controls:LanguagePickerItem">
+                                    <Button Classes="pawly-picker-item"
+                                            Classes.active="{Binding IsSelected}"
+                                            Tag="{Binding Option}"
+                                            Click="OnLanguageItemClicked">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" Background="Transparent">
+                                            <Image Grid.Column="0"
+                                                   Width="16"
+                                                   Height="16"
+                                                   Source="{Binding Option.FlagIcon}"
+                                                   Stretch="Uniform"
+                                                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                                                   VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Option.DisplayText}"
+                                                       FontSize="12.5"
+                                                       Foreground="{DynamicResource PawlyTextPrimary}"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Center" />
+                                            <PathIcon Grid.Column="2"
+                                                      Width="12"
+                                                      Height="12"
+                                                      Foreground="{DynamicResource PawlyAccentBrush}"
+                                                      IsVisible="{Binding IsSelected}"
+                                                      VerticalAlignment="Center"
+                                                      Data="{DynamicResource PawlyIconCheck}" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+
+                    <!-- Row 4: 无搜索结果提示 -->
+                    <TextBlock Grid.Row="4"
+                               Text="{DynamicResource Loc.Language.NoResults}"
+                               IsVisible="{Binding #Root.HasNoResults}"
+                               Margin="0,16"
+                               HorizontalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{DynamicResource PawlyTextMuted}" />
+                </Grid>
+            </Border>
+        </Popup>
+    </Panel>
+</UserControl>

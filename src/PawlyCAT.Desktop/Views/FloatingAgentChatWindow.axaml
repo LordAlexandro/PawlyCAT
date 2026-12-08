@@ -1,0 +1,80 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:PawlyCAT.Desktop.ViewModels"
+        xmlns:views="using:PawlyCAT.Desktop.Views"
+        mc:Ignorable="d"
+        d:DesignWidth="400"
+        d:DesignHeight="560"
+        Width="400"
+        Height="560"
+        MinWidth="330"
+        MinHeight="380"
+        CanResize="True"
+        ShowInTaskbar="False"
+        WindowStartupLocation="Manual"
+        SystemDecorations="Full"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="0"
+        Title="{DynamicResource Loc.FloatingAgent.ChatPopoverTitle}"
+        Background="{DynamicResource PawlyWindowBackground}"
+        x:Class="PawlyCAT.Desktop.Views.FloatingAgentChatWindow"
+        x:DataType="vm:ProjectWorkspaceViewModel">
+    <Border Background="{DynamicResource PawlyWindowBackground}"
+            BorderBrush="{DynamicResource PawlyBorderBrush}"
+            BorderThickness="1">
+        <Grid RowDefinitions="Auto,*">
+            <Border x:Name="TitleBar"
+                    Grid.Row="0"
+                    Height="36"
+                    Background="{DynamicResource PawlySubtleSurface}"
+                    BorderBrush="{DynamicResource PawlyBorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    Padding="11,0,8,0"
+                    Cursor="SizeAll"
+                    PointerPressed="OnTitleBarPointerPressed">
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="6">
+                    <PathIcon Grid.Column="0"
+                              Width="14"
+                              Height="14"
+                              VerticalAlignment="Center"
+                              Foreground="{DynamicResource PawlyAccentBrush}"
+                              Data="{DynamicResource PawlyIconAgent}" />
+                    <TextBlock Grid.Column="1"
+                               Text="{DynamicResource Loc.FloatingAgent.ChatPopoverTitle}"
+                               FontSize="12.5"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                    <TextBlock Grid.Column="2"
+                               Text="{Binding ProjectName}"
+                               FontSize="11"
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource PawlyTextMuted}"
+                               Margin="4,0,4,0" />
+                    <Button Grid.Column="3"
+                            Classes="pawly-icon-ghost"
+                            MinWidth="24"
+                            MinHeight="24"
+                            Width="24"
+                            Height="24"
+                            Padding="0"
+                            Cursor="Hand"
+                            VerticalAlignment="Center"
+                            Command="{Binding CloseAgentChatCommand}"
+                            ToolTip.Tip="{DynamicResource Loc.FloatingAgent.CollapseChatTooltip}">
+                        <PathIcon Width="11"
+                                  Height="11"
+                                  Foreground="{DynamicResource PawlyTextMuted}"
+                                  Data="{DynamicResource PawlyIconClose}" />
+                    </Button>
+                </Grid>
+            </Border>
+
+            <views:AssistantSlotsToolView Grid.Row="1" DataContext="{Binding WorkspaceAgent}" />
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,214 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- ==================== Pi Minimalist 全局克制动效系统 ==================== -->
+    <!-- 统一 CubicEaseOut，零弹跳、零过冲、零按钮按压缩放、零虚拟化行动画、零 KeyFrame RenderTransform -->
+
+    <!-- 1. 统一模态遮罩与卡片/宿主进场 -->
+    <Style Selector="Grid.pawly-modal-backdrop">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Grid.pawly-modal-backdrop[IsVisible=True]">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <Style Selector="Grid.pawly-modal-backdrop &gt; Border.pawly-card">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="BoxShadow" Value="{DynamicResource PawlyModalShadow}" />
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="RenderTransform" Value="scale(0.985) translateY(5px)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.16" Easing="CubicEaseOut" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Grid.pawly-modal-backdrop[IsVisible=True] &gt; Border.pawly-card">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="scale(1) translateY(0px)" />
+    </Style>
+
+    <Style Selector="Grid.pawly-modal-backdrop &gt; Border.pawly-modal-host">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="RenderTransform" Value="scale(0.985) translateY(5px)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.16" Easing="CubicEaseOut" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Grid.pawly-modal-backdrop[IsVisible=True] &gt; Border.pawly-modal-host">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="scale(1) translateY(0px)" />
+    </Style>
+
+    <!-- 2. 子视图 / 向导步骤 / 面板切换显影 -->
+    <Style Selector=":is(Control).pawly-view-reveal">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="RenderTransform" Value="translateY(4px)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="CubicEaseOut" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector=":is(Control).pawly-view-reveal[IsVisible=True]">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+    </Style>
+
+    <Style Selector="TabItem.settings-category">
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.11" Easing="CubicEaseOut" />
+                <BrushTransition Property="BorderBrush" Duration="0:0:0.11" Easing="CubicEaseOut" />
+                <BrushTransition Property="Foreground" Duration="0:0:0.11" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="ScrollViewer.pawly-settings-page-reveal">
+        <Style.Animations>
+            <Animation Duration="0:0:0.15" Easing="CubicEaseOut">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0" />
+                    <Setter Property="TranslateTransform.Y" Value="4" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="1" />
+                    <Setter Property="TranslateTransform.Y" Value="0" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
+    <!-- 3. 内联表面 / 提示横幅 / 审批卡片显影 -->
+    <Style Selector=":is(Control).pawly-surface-reveal">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="RenderTransform" Value="translateY(4px)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="CubicEaseOut" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector=":is(Control).pawly-surface-reveal[IsVisible=True]">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+    </Style>
+
+    <!-- 4. 悬浮气泡显影（FloatingAgentOverlay SuggestionBubble） -->
+    <Style Selector=":is(Control).pawly-popover-reveal">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="RenderTransform" Value="scale(0.985) translateY(5px)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.16" Easing="CubicEaseOut" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.16" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector=":is(Control).pawly-popover-reveal[IsVisible=True]">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="scale(1) translateY(0px)" />
+    </Style>
+
+    <!-- 5. 下拉浮层表面（Guaranteed-Visible：默认保持 Opacity=1，仅在 .open 时播放单次入场动画） -->
+    <Style Selector="Border.pawly-dropdown-surface.open">
+        <Style.Animations>
+            <Animation Duration="0:0:0.14" Easing="CubicEaseOut" FillMode="Forward">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0" />
+                    <Setter Property="TranslateTransform.Y" Value="-4" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="1" />
+                    <Setter Property="TranslateTransform.Y" Value="0" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
+    <!-- 6. 可旋转折叠/下拉箭头（LanguagePicker & 可折叠工具调用轮） -->
+    <Style Selector="PathIcon.pawly-chevron-rotatable">
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="RenderTransform" Value="rotate(0deg)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" Easing="CubicEaseOut" />
+                <BrushTransition Property="Foreground" Duration="0:0:0.11" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="PathIcon.pawly-chevron-rotatable.expanded">
+        <Setter Property="RenderTransform" Value="rotate(90deg)" />
+    </Style>
+
+    <Style Selector="PathIcon.pawly-chevron-rotatable.open">
+        <Setter Property="RenderTransform" Value="rotate(180deg)" />
+        <Setter Property="Foreground" Value="{DynamicResource PawlyTextPrimary}" />
+    </Style>
+
+    <!-- 7. 侧边栏导航激活指示条绽放 -->
+    <Style Selector="Border.pawly-nav-indicator">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+        <Setter Property="RenderTransform" Value="scaleY(0.35)" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="CubicEaseOut" />
+                <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.15" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+
+    <Style Selector="Border.pawly-nav-indicator.active">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="RenderTransform" Value="scaleY(1)" />
+    </Style>
+
+    <!-- 8. 对话消息轻柔挂载淡入（纯 Opacity，零位移避免 SSE 流式输出与 ScrollToEnd 抖动） -->
+    <Style Selector="Border.pawly-chat-user-bubble[IsVisible=True],
+                     Border.pawly-chat-assistant-bubble[IsVisible=True],
+                     Border.pawly-chat-tool-strip[IsVisible=True],
+                     Border.pawly-chat-notice[IsVisible=True]">
+        <Style.Animations>
+            <Animation Duration="0:0:0.13" Easing="CubicEaseOut" FillMode="Forward">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="1" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
+    <!-- 9. 右键菜单与弹出菜单项悬停平顺过渡 -->
+    <Style Selector="ContextMenu MenuItem /template/ Border#PART_LayoutRoot,
+                     MenuFlyoutPresenter MenuItem /template/ Border#PART_LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource PawlyTransparentSurface}" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <BrushTransition Property="Background" Duration="0:0:0.10" Easing="CubicEaseOut" />
+            </Transitions>
+        </Setter>
+    </Style>
+</Styles>
