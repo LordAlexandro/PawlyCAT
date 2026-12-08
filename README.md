@@ -4,7 +4,7 @@
     <img src="src/PawlyCAT.Desktop/Assets/Brand/pawlycat-wordmark-hd.png" alt="PawlyCAT" width="380">
   </picture>
   <p><strong>轻便、快捷、AI 友好的桌面翻译工作台</strong></p>
-  <p><a href="https://pawlycat.top/download.html">下载 Windows 预览版</a> · <a href="https://pawlycat.top/docs.html">新手教程</a> · <a href="https://pawlycat.top/">官网</a></p>
+  <p><a href="https://pawlycat.top/download.html">下载 Windows 预览版</a> · <a href="https://pawlycat.top/docs.html">新手教程</a> · <a href="CLI.md">CLI 使用指南</a> · <a href="https://pawlycat.top/">官网</a></p>
 </div>
 
 PawlyCAT 帮你把文档、翻译记忆和术语库放在同一个工作台里。从导入文件开始，逐段翻译、确认和导出。项目保存在本机，可离线工作。
