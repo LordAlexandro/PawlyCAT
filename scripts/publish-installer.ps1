@@ -4,7 +4,7 @@ param(
     [string]$ReleaseDirectory,
 
     [Parameter(Mandatory = $true)]
-    [ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$')]
+    [ValidatePattern('^(?:preview\.\d+\.\d+\.\d+|\d+\.\d+\.\d+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?)$')]
     [string]$Version,
 
     [string]$Makensis = "makensis.exe",
@@ -113,7 +113,8 @@ try {
     )
     [IO.File]::WriteAllLines($uninstall, $uninstallLines, [Text.UTF8Encoding]::new($true))
 
-    $fileVersion = ($Version -split "-", 2)[0] + ".0"
+    $numericVersion = if ($Version.StartsWith('preview.')) { $Version.Substring(8) } else { ($Version -split "-", 2)[0] }
+    $fileVersion = "$numericVersion.0"
     $builtInstaller = Join-Path $stage $name
     $compilerArguments = @(
         "/V3", "/INPUTCHARSET", "UTF8", "/DAPP_VERSION=$Version", "/DFILE_VERSION=$fileVersion", "/DSETUP_OUT=$builtInstaller",

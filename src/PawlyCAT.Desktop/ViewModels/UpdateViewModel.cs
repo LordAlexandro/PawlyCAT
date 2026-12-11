@@ -10,7 +10,7 @@ namespace PawlyCAT.Desktop.ViewModels;
 
 public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
 {
-    private readonly UpdateService? _service;
+    private readonly IDesktopUpdateService? _service;
     private readonly DesktopSettingsService _settings;
     private readonly CancellationTokenSource _lifetime = new();
     private CancellationTokenSource? _operation;
@@ -21,13 +21,13 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
 
     internal event Action? RestartRequested;
 
-    internal UpdateViewModel(UpdateService? service, DesktopSettingsService settings)
+    internal UpdateViewModel(IDesktopUpdateService? service, DesktopSettingsService settings)
     {
         _service = service;
         _settings = settings;
         try
         {
-            CurrentVersion = service?.CurrentVersion;
+            CurrentVersion = UpdateProtocol.FormatDisplayVersion(service?.CurrentVersion);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
             System.Text.Json.JsonException or InvalidDataException)
@@ -70,7 +70,7 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
     public bool HasPrimaryUpdateAction => CanDownload || HasInstaller;
     public bool UsePrimaryInstallerAction => HasInstaller && !CanRestart && !CanDownload;
     public string StatusText => Loc.T(IsConfigured ? _statusKey : "Loc.Update.SourceNotConfigured");
-    public string? AvailableVersion => _result?.Version;
+    public string? AvailableVersion => UpdateProtocol.FormatDisplayVersion(_result?.Version);
     public bool HasAvailableVersion => !string.IsNullOrEmpty(AvailableVersion) && _result?.Status != UpdateStatus.UpToDate;
     public string AvailableVersionText => Loc.F("Loc.Update.AvailableVersion", AvailableVersion);
     public string? ReleaseNotes => _result?.Notes;
@@ -117,6 +117,7 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
         {
             UpdateStatus.Available => "Loc.Update.Available",
             UpdateStatus.FullInstaller => "Loc.Update.FullInstaller",
+            UpdateStatus.SourceUnavailable => "Loc.Update.MacSourceUnavailable",
             _ => "Loc.Update.UpToDate"
         });
     }, silent);
@@ -154,7 +155,7 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
             });
             await Task.Run(() => _service!.DownloadAsync(update, progress, token), token);
             CanDownload = false;
-            _restartVersion = update.Version;
+            _restartVersion = UpdateProtocol.FormatDisplayVersion(update.Version);
             OnPropertyChanged(nameof(RestartLabel));
             SetStatus("Loc.Update.RestartReady");
             CanRestart = true;
@@ -200,15 +201,31 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
             CanDownload = _result?.Status == UpdateStatus.Available;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
-            System.ComponentModel.Win32Exception or InvalidOperationException or System.Security.Cryptography.CryptographicException)
+            System.ComponentModel.Win32Exception or InvalidOperationException or InvalidDataException or
+            System.Text.Json.JsonException or System.Security.Cryptography.CryptographicException)
         {
             // Display a local handoff error and leave the window open.
         }
 
+        if (OperatingSystem.IsMacOS())
+            CanRestart = false;
         HasInstaller = _result?.Installer?.Scheme == Uri.UriSchemeHttps;
         SetStatus(HasInstaller ? "Loc.Update.TryInstaller" : "Loc.Update.StartFailed");
         AppToastService.Instance.ShowWarning(StatusText);
         return false;
+    }
+
+    internal bool AcknowledgeMacLaunch(string[] args)
+    {
+        try
+        {
+            return OperatingSystem.IsMacOS() && _service is MacUpdateService mac && mac.AcknowledgeLaunch(args);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or
+            InvalidDataException or System.Text.Json.JsonException)
+        {
+            return false;
+        }
     }
 
     internal void ShowSaveFailed()

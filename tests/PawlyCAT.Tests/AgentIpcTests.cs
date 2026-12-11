@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Text;
 using System.Text.Json;
 using PawlyCAT.Core;
 using PawlyCAT.Core.Ipc;
@@ -23,6 +24,13 @@ public sealed class AgentIpcTests : IDisposable
             command = name; input = json;
             return Task.FromResult(true);
         });
+        if (OperatingSystem.IsMacOS())
+        {
+            Assert.True(Path.IsPathFullyQualified(server.PipeName));
+            Assert.InRange(Encoding.UTF8.GetByteCount(server.PipeName), 1, 103);
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute,
+                File.GetUnixFileMode(Path.GetDirectoryName(server.PipeName)!));
+        }
         var read = await AgentIpcClient.ExecuteAsync(server.PipeName, server.Capability, "project.list", "{}");
         Assert.True(read.Success);
         Assert.Null(command);

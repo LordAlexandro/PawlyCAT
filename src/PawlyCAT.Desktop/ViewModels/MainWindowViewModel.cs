@@ -94,7 +94,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         _runtime = runtime;
         _settingsService = settingsService ?? new DesktopSettingsService(runtime.DatabasePath);
-        Home = new HomeViewModel(runtime, OpenWorkspace, CheckProjectDeleteBlocked, _settingsService);
+        var dataDirectory = Path.GetDirectoryName(runtime.DatabasePath)!;
+        var account = new AccountViewModel(DesktopAccountSessionStore.CreateService(dataDirectory), _settingsService, runtime);
+        Home = new HomeViewModel(runtime, OpenWorkspace, CheckProjectDeleteBlocked, _settingsService, account);
         TmManager = new TmManagerViewModel(runtime);
         TbManager = new TbManagerViewModel(runtime);
         AgentSettings = new AgentSettingsViewModel(
@@ -109,9 +111,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         GlobalAgentChat = new GlobalAgentChatViewModel(
             _settingsService,
             modelConfig: AgentSettings);
-        var dataDirectory = Path.GetDirectoryName(runtime.DatabasePath)!;
-        Settings = new SettingsViewModel(_settingsService, OnEditorWindowModeChanged,
-            new AccountViewModel(DesktopAccountSessionStore.CreateService(dataDirectory), _settingsService, runtime),
+        Settings = new SettingsViewModel(_settingsService, OnEditorWindowModeChanged, account,
             new UpdateViewModel(DesktopUpdateStartup.CreateService(dataDirectory), _settingsService));
         _currentViewModel = Home;
 

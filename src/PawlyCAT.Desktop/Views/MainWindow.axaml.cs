@@ -107,7 +107,7 @@ public partial class MainWindow : Window
             {
                 await viewModel.InitializeAsync();
                 _ = Dispatcher.UIThread.InvokeAsync(
-                    () => DesktopUpdateStartup.OnWindowReadyAsync(StartupArguments), DispatcherPriority.Background);
+                    () => DesktopUpdateStartup.OnWindowReadyAsync(StartupArguments, updates), DispatcherPriority.Background);
                 _ = updates.ScheduleInitialCheckAsync();
             }
             catch (Exception ex)

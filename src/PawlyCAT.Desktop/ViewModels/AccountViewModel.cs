@@ -295,6 +295,7 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
             CloseProfileEditor();
             SetCloudStatus(null);
             SetCloudFeedback(null);
+            WorkloadChanged?.Invoke(this, EventArgs.Empty);
         }
         UpdateProfileAvatar(snapshot.Profile?.AvatarRgb);
         OnPropertyChanged(nameof(CanUseCloudStorage));

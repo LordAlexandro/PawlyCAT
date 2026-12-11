@@ -19,7 +19,8 @@ param(
     [string]$Runtime = "win-x64",
     [ValidatePattern('^10\.\d+\.\d+$')]
     [string]$PrivateRuntimeVersion,
-    [ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')]
+    [string]$PrivateRuntimeDirectory,
+    [ValidatePattern('^(?:preview\.\d+\.\d+\.\d+|\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$')]
     [string]$Version = "2.0.1-preview",
     [string]$UpdateFeedBaseUrl = $env:PAWLYCAT_UPDATE_FEED,
     [string]$UpdateRootPublicKey = $env:PAWLYCAT_UPDATE_ROOT_KEY,
@@ -85,7 +86,11 @@ $dotnetCmd = Get-Command dotnet -ErrorAction SilentlyContinue
 if ($null -eq $dotnetCmd) {
     throw "dotnet CLI not found on PATH."
 }
-$dotnetHome = Split-Path -Parent $dotnetCmd.Source
+$dotnetHome = if ($PrivateRuntimeDirectory) {
+    (Resolve-Path -LiteralPath $PrivateRuntimeDirectory).Path
+} else {
+    Split-Path -Parent $dotnetCmd.Source
+}
 
 $fxrRoot = Join-Path $dotnetHome "host\fxr"
 $sharedRoot = Join-Path $dotnetHome "shared\Microsoft.NETCore.App"
@@ -152,7 +157,8 @@ foreach ($entry in @('PawlyCAT.Desktop', 'pawlycat', 'PawlyCAT.Updater')) {
     $config.runtimeOptions | Add-Member -NotePropertyName 'rollForward' -NotePropertyValue 'Disable' -Force
     [IO.File]::WriteAllText($configPath, ($config | ConvertTo-Json -Depth 10 -Compress), [Text.UTF8Encoding]::new($false))
 }
-$versionInfo = [ordered]@{ version = $Version; runtimeId = $Runtime; runtimeVersion = $sharedDir.Name }
+$protocolVersion = if ($Version.StartsWith('preview.')) { "$($Version.Substring(8))-preview" } else { $Version }
+$versionInfo = [ordered]@{ version = $protocolVersion; runtimeId = $Runtime; runtimeVersion = $sharedDir.Name }
 if ($VerificationInstance) { $versionInfo['verificationInstance'] = $VerificationInstance }
 [IO.File]::WriteAllText((Join-Path $appDir 'version.json'), ($versionInfo | ConvertTo-Json -Compress), [Text.UTF8Encoding]::new($false))
 

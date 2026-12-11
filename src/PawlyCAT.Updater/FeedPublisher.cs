@@ -202,6 +202,57 @@ internal static class FeedPublisher
             Console.WriteLine($"Full installer: {full.Size} download bytes.");
     }
 
+    public static void PublishMac(string imagePath, string outputRoot, string rootPath, string signedKeysPath,
+        string releaseKeyPath, MacUpdateBuild build)
+    {
+        var image = new FileInfo(imagePath);
+        if (!MacUpdateProtocol.IsValidBuild(build) || !image.Exists || image.Extension != ".dmg")
+            throw new InvalidDataException("Expected a macOS DMG and valid bundle metadata.");
+
+        var root = File.ReadAllText(rootPath).Trim();
+        var signedKeys = UpdateInstallation.Read<SignedUpdate>(signedKeysPath)
+            ?? throw new InvalidDataException("The signed key directory is missing.");
+        using var publisher = LoadKey(releaseKeyPath);
+        var publisherKey = DescribeKey(publisher);
+        var now = DateTimeOffset.UtcNow;
+        var keys = UpdateProtocol.VerifyKeyDirectory(signedKeys, root, now, out var keysDigest);
+        if (keys.Keys[0] != publisherKey)
+            throw new InvalidDataException("The signed key directory does not authorize this publisher.");
+        var keysPath = Path.Combine(outputRoot, "keys.json");
+        var manifestPath = Path.Combine(outputRoot, "manifest.json");
+        var previousKeys = UpdateInstallation.Read<SignedUpdate>(keysPath);
+        if (previousKeys is not null)
+        {
+            var prior = UpdateProtocol.VerifyKeyDirectory(previousKeys, root, now, out var priorDigest, requireFresh: false);
+            UpdateProtocol.CheckSequence(keys.Sequence, keysDigest, prior.Sequence, priorDigest);
+        }
+        if (UpdateInstallation.Read<SignedUpdate>(manifestPath) is { } previous)
+        {
+            var prior = MacUpdateProtocol.VerifyManifest(previousKeys ?? signedKeys, previous, root, build.RuntimeId,
+                now, out _, out _, requireFresh: false);
+            if (!MacUpdateProtocol.IsNewer(prior.ToBuild(), build))
+                throw new InvalidDataException("Advance both the build and sequence to replace an existing macOS feed.");
+        }
+
+        var name = $"PawlyCAT-{UpdateProtocol.FormatDisplayVersion(build.Version)}-{build.RuntimeId}-rev{build.Revision}-seq{build.ReleaseSequence}.dmg";
+        var installer = new UpdateInstaller($"installers/{name}", UpdateInstallation.Hash(image.FullName), image.Length);
+        var expiresAt = now.AddDays(30) < keys.ExpiresAt ? now.AddDays(30) : keys.ExpiresAt;
+        var manifest = new MacUpdateManifest(UpdateProtocol.Version, build.ReleaseSequence, build.Version, build.Revision,
+            now, expiresAt, build.RuntimeId, null, installer);
+        var signed = UpdateProtocol.Sign(manifest, publisherKey.Id, publisher);
+        _ = MacUpdateProtocol.VerifyManifest(signedKeys, signed, root, build.RuntimeId, now, out _, out _);
+
+        var target = Path.Combine(outputRoot, "installers", name);
+        Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+        if (!File.Exists(target))
+            UpdateInstallation.CopyAtomically(image.FullName, target);
+        if (!UpdateInstallation.Matches(target, installer.Size, installer.Sha256))
+            throw new InvalidDataException("The macOS feed image does not match the signed installer.");
+        UpdateInstallation.Write(keysPath, signedKeys);
+        UpdateInstallation.Write(manifestPath, signed);
+        Console.WriteLine($"Prepared {build.RuntimeId} sequence {build.ReleaseSequence}, revision {build.Revision}.");
+    }
+
     private static SignedUpdate SignKeyDirectory(ECDsa root, long sequence, UpdateKey publisher, DateTimeOffset now,
         SignedUpdate? current, bool allowReuse)
     {

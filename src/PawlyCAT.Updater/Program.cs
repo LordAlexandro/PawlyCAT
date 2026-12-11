@@ -3,6 +3,14 @@ using PawlyCAT.Updater;
 
 try
 {
+    if (args is ["apply-macos", var macApp, var macDiskImage, var macHash, var macParent, var macStage]
+        && OperatingSystem.IsMacOS())
+    {
+        await MacUpdateApplier.ApplyAsync(macApp, macDiskImage, macHash,
+            int.Parse(macParent, System.Globalization.CultureInfo.InvariantCulture), macStage);
+        return 0;
+    }
+
     if (args is ["--generate-keys", var directory])
     {
         FeedPublisher.CreateKeys(directory);
@@ -16,6 +24,14 @@ try
     if (args.Length is 5 or 6 && args[0] == "--authorize-publisher")
     {
         FeedPublisher.AuthorizePublisher(args[1], args[2], args[3], long.Parse(args[4]), args.ElementAtOrDefault(5));
+        return 0;
+    }
+    if (args is ["--publish-macos-feed", var macImage, var macOutput, var macRoot, var macKeys,
+        var macPublisher, var macRuntime, var macVersion, var macRevision, var macSequence])
+    {
+        FeedPublisher.PublishMac(macImage, macOutput, macRoot, macKeys, macPublisher,
+            new MacUpdateBuild(macVersion, macRuntime, int.Parse(macRevision, System.Globalization.CultureInfo.InvariantCulture),
+                long.Parse(macSequence, System.Globalization.CultureInfo.InvariantCulture)));
         return 0;
     }
     if (args.Length >= 7 && args[0] == "--publish-feed")

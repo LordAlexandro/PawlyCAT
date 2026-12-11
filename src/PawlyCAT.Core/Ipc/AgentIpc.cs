@@ -16,6 +16,7 @@ public sealed class AgentIpcServer : IAsyncDisposable
     private readonly HashSet<Guid> _seen = new();
     private readonly Task _loop;
     private readonly byte[] _secret;
+    private readonly string? _pipeDirectory;
 
     public string PipeName { get; }
     public string Capability { get; }
@@ -24,13 +25,27 @@ public sealed class AgentIpcServer : IAsyncDisposable
     {
         _runtime = runtime;
         _approval = approval;
+        var name = "pawlycat-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        if (OperatingSystem.IsMacOS())
+        {
+            // .NET prefixes relative pipe names with TMPDIR. That can exceed macOS's Unix socket path limit.
+            _pipeDirectory = Directory.CreateDirectory(Path.Combine("/tmp", name),
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute).FullName;
+        }
+        PipeName = _pipeDirectory is null ? name : Path.Combine(_pipeDirectory, "ipc");
         _stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        PipeName = "pawlycat-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
         _secret = RandomNumberGenerator.GetBytes(32);
         Capability = Convert.ToHexString(_secret);
         // Create the first instance before returning the endpoint to its owner.
-        var first = CreatePipe();
-        _loop = RunAsync(first);
+        try
+        {
+            _loop = RunAsync(CreatePipe());
+        }
+        catch
+        {
+            ReleaseResources();
+            throw;
+        }
     }
 
     public static AgentIpcServer Start(PawlyCATRuntime runtime, Func<string, string, CancellationToken, Task<bool>> approval, CancellationToken cancellationToken = default)
@@ -163,7 +178,19 @@ public sealed class AgentIpcServer : IAsyncDisposable
     {
         await _stop.CancelAsync().ConfigureAwait(false);
         try { await _loop.ConfigureAwait(false); }
-        finally { _stop.Dispose(); CryptographicOperations.ZeroMemory(_secret); }
+        finally { ReleaseResources(); }
+    }
+
+    private void ReleaseResources()
+    {
+        _stop.Dispose();
+        CryptographicOperations.ZeroMemory(_secret);
+        if (_pipeDirectory is null)
+            return;
+
+        try { Directory.Delete(_pipeDirectory); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 }
 

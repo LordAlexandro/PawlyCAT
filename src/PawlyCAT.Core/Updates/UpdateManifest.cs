@@ -56,6 +56,8 @@ public static class UpdateProtocol
 
     public static T Verify<T>(SignedUpdate signed, string publicKey, out string digest)
     {
+        if (string.IsNullOrEmpty(signed.Payload) || string.IsNullOrEmpty(signed.Signature))
+            throw new InvalidDataException("Update signature metadata is incomplete.");
         var bytes = Convert.FromBase64String(signed.Payload);
         var signature = Convert.FromBase64String(signed.Signature);
         var keyBytes = Convert.FromBase64String(publicKey);
@@ -123,7 +125,7 @@ public static class UpdateProtocol
     {
         var keys = Verify<UpdateKeyDirectory>(signedKeys, rootKey, out keyDigest);
         if (keys.Sequence <= 0 || (requireFresh && keys.ExpiresAt <= now) || keys.Keys is not { Count: > 0 } ||
-            keys.Keys.Any(key => string.IsNullOrWhiteSpace(key.Id) || string.IsNullOrWhiteSpace(key.PublicKey)) ||
+            keys.Keys.Any(key => key is null || string.IsNullOrWhiteSpace(key.Id) || string.IsNullOrWhiteSpace(key.PublicKey)) ||
             keys.Keys.Select(key => key.Id).Distinct(StringComparer.Ordinal).Count() != keys.Keys.Count)
             throw new InvalidDataException("The update key directory is invalid or expired.");
         return keys;
@@ -203,6 +205,11 @@ public static class UpdateProtocol
             version.Revision < 0 && (parts.Length == 1 ||
                 (parts[1].Length > 0 && parts[1].All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '.')));
     }
+
+    public static string? FormatDisplayVersion(string? version) =>
+        version is not null && version.EndsWith("-preview", StringComparison.Ordinal) && IsVersion(version)
+            ? $"preview.{version[..^"-preview".Length]}"
+            : version;
 
     internal static int CompareDisplayVersions(string left, string right)
     {

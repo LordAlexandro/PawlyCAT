@@ -9,7 +9,7 @@ internal sealed class DesktopAccountSessionStore(string dataDirectory) : IAccoun
 {
     private readonly string _path = Path.Combine(dataDirectory, "auth.dat");
     private readonly string _lockPath = Path.Combine(dataDirectory, "auth.lock");
-    private readonly WindowsDpapiSecretProtector _protector = new("PawlyCAT.Desktop.AccountSession.v1");
+    private readonly IDesktopSecretProtector _protector = DesktopSecretProtectors.AccountSession;
 
     internal static AccountService CreateService(string dataDirectory)
     {
@@ -37,12 +37,17 @@ internal sealed class DesktopAccountSessionStore(string dataDirectory) : IAccoun
             {
                 return new FileStream(_lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
             }
-            catch (IOException exception) when ((exception.HResult & 0xffff) == 32 && attempt < 150)
+            catch (IOException exception) when (attempt < 150 && IsLockContention(exception))
             {
                 await Task.Delay(100, cancellationToken).ConfigureAwait(false);
             }
         }
     }
+
+    private static bool IsLockContention(IOException exception) => OperatingSystem.IsMacOS()
+        // FileStream's flock reports Darwin's raw EWOULDBLOCK instead of Win32 ERROR_SHARING_VIOLATION.
+        ? exception.HResult == 35
+        : (exception.HResult & 0xffff) == 32;
 
     public StoredAccountSession? Read()
     {
@@ -69,7 +74,15 @@ internal sealed class DesktopAccountSessionStore(string dataDirectory) : IAccoun
         try
         {
             var bytes = System.Text.Encoding.UTF8.GetBytes(ciphertext);
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            var options = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None
+            };
+            if (OperatingSystem.IsMacOS())
+                options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+            using (var stream = new FileStream(temporary, options))
             {
                 stream.Write(bytes);
                 stream.Flush(flushToDisk: true);

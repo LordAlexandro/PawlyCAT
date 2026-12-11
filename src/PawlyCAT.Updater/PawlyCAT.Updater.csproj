@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\PawlyCAT.Core\Updates\UpdateManifest.cs" Link="Protocol\UpdateManifest.cs" />
+    <Compile Include="..\PawlyCAT.Core\Updates\MacUpdateManifest.cs" Link="Protocol\MacUpdateManifest.cs" />
     <Compile Include="..\PawlyCAT.Core\Updates\UpdateInstallation.cs" Link="Protocol\UpdateInstallation.cs" />
   </ItemGroup>
 </Project>

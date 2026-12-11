@@ -147,7 +147,7 @@ public sealed class DesktopSettingsService
     }
 
     public DesktopSettingsService(string databasePath)
-        : this(databasePath, WindowsDpapiSecretProtector.Instance, setAsShared: true)
+        : this(databasePath, DesktopSecretProtectors.AgentApiKey, setAsShared: true)
     {
     }
 
@@ -830,7 +830,7 @@ public sealed class DesktopSettingsService
                         return (data, true);
                     }
 
-                    // Non-Windows fail-closed: do not accept plaintext credentials and do not delete the legacy key.
+                    // Do not substitute a legacy plaintext credential when protected key retrieval is unavailable.
                     _hasUnreadableProtectedApiKey = true;
                     return (data, false);
                 }
@@ -853,7 +853,7 @@ public sealed class DesktopSettingsService
                     return (data, true);
                 }
 
-                // Non-Windows fail-closed: refuse plaintext migration and preserve the existing file untouched.
+                // Preserve the existing file when encrypted storage is unavailable.
                 _lastSecretPersistenceError = UnsupportedPlatformMessage;
                 return (data, false);
             }
@@ -952,8 +952,8 @@ public sealed class DesktopSettingsService
             {
                 if (snapshot.LegacyPlaintextKeyOnDisk && !snapshot.ExplicitlyClearedSecret)
                 {
-                    // Legacy plaintext key could not be migrated (e.g., non-Windows fail-closed);
-                    // do not overwrite the file and silently delete the legacy key.
+                    // A legacy plaintext key could not be migrated to encrypted storage.
+                    // Preserve the existing file until the key can be protected or explicitly cleared.
                     return;
                 }
 

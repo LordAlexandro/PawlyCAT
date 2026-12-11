@@ -6,13 +6,22 @@ using System.Text.Json;
 
 namespace PawlyCAT.Core.Updates;
 
-public enum UpdateStatus { UpToDate, Available, FullInstaller }
+public enum UpdateStatus { UpToDate, Available, FullInstaller, SourceUnavailable }
 public sealed record UpdateCheck(UpdateStatus Status, string? Version = null, string? Notes = null, Uri? Installer = null, long DownloadBytes = 0);
 public sealed record UpdateProgress(long ReceivedBytes, long TotalBytes);
 
-public sealed class UpdateService
+public interface IDesktopUpdateService
 {
-    private static readonly HttpClient Http = new(new SocketsHttpHandler
+    bool IsConfigured { get; }
+    string? CurrentVersion { get; }
+    Task<UpdateCheck> CheckAsync(CancellationToken cancellationToken);
+    Task DownloadAsync(UpdateCheck check, IProgress<UpdateProgress>? progress, CancellationToken cancellationToken);
+    bool StartApply(UpdateCheck check, int parentPid);
+}
+
+public sealed class UpdateService : IDesktopUpdateService
+{
+    internal static readonly HttpClient Http = new(new SocketsHttpHandler
     {
         AllowAutoRedirect = false,
         AutomaticDecompression = DecompressionMethods.None,
@@ -197,7 +206,7 @@ public sealed class UpdateService
         return true;
     }
 
-    private static async Task<SignedUpdate> ReadMetadataAsync(Uri uri, CancellationToken cancellationToken)
+    internal static async Task<SignedUpdate> ReadMetadataAsync(Uri uri, CancellationToken cancellationToken)
     {
         using var reply = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         reply.EnsureSuccessStatusCode();
@@ -246,7 +255,8 @@ public sealed class UpdateService
         }
     }
 
-    private static async Task<long> ReadBoundedAsync(Stream source, Stream destination, long maxBytes, CancellationToken ct)
+    internal static async Task<long> ReadBoundedAsync(Stream source, Stream destination, long maxBytes, CancellationToken ct,
+        Action<long>? report = null)
     {
         var buffer = new byte[64 * 1024];
         long total = 0;
@@ -257,6 +267,7 @@ public sealed class UpdateService
                 throw new InvalidDataException("Update data exceeds its declared size.");
             await destination.WriteAsync(buffer.AsMemory(0, count), ct);
             total += count;
+            report?.Invoke(total);
         }
         return total;
     }

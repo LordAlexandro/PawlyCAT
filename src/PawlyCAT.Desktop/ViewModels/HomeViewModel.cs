@@ -19,6 +19,8 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
 {
     private readonly PawlyCATRuntime _runtime;
     private readonly DesktopSettingsService? _settingsService;
+    private readonly AccountViewModel? _account;
+    private long? _restoredTotalWords;
     private readonly Action<ProjectDto> _onProjectOpened;
     private readonly Func<string, string?>? _checkDeleteProjectBlocked;
     private readonly List<ProjectDto> _allProjects = [];
@@ -128,11 +130,11 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
     public bool IsWeeklyMode => HeatmapMode == TranslationHeatmapMode.Weekly;
     public bool IsCumulativeMode => HeatmapMode == TranslationHeatmapMode.Cumulative;
 
-    public string TotalWordsDisplay => FormatCompactUnits(ActivitySummary.TotalWords);
-    public string TotalWordsTooltip => Loc.F(
-        "Loc.Home.Kpi.TotalWordsTooltipFormat",
-        ActivitySummary.TotalWords.ToString("N0", CultureInfo.CurrentUICulture),
-        ActivitySummary.ActiveDays);
+    public string TotalWordsDisplay => FormatCompactUnits(_restoredTotalWords ?? ActivitySummary.TotalWords);
+    public string TotalWordsTooltip => _restoredTotalWords is long words
+        ? Loc.F("Loc.Home.Kpi.SyncedWordsTooltipFormat", words.ToString("N0", CultureInfo.CurrentUICulture))
+        : Loc.F("Loc.Home.Kpi.TotalWordsTooltipFormat",
+            ActivitySummary.TotalWords.ToString("N0", CultureInfo.CurrentUICulture), ActivitySummary.ActiveDays);
     public string PeakDayWordsDisplay => FormatCompactUnits(ActivitySummary.PeakDayWords);
     public string PeakDayTooltip => ActivitySummary.PeakDayDate is { } peakDate && ActivitySummary.PeakDayWords > 0
         ? Loc.F("Loc.Home.Kpi.PeakDayTooltipFormat",
@@ -152,7 +154,7 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
         : Loc.F("Loc.Home.Heatmap.ContinueChipFormat", LatestProject.Name);
     public string ActivityFooterText => !string.IsNullOrWhiteSpace(HoveredActivityDetail)
         ? HoveredActivityDetail!
-        : Loc.F("Loc.Home.Heatmap.IdleSummaryFormat",
+        : Loc.F(_restoredTotalWords.HasValue ? "Loc.Home.Heatmap.DeviceSummaryFormat" : "Loc.Home.Heatmap.IdleSummaryFormat",
             ActivitySummary.ActiveDays,
             ActivitySummary.WindowWords.ToString("N0", CultureInfo.CurrentUICulture));
 
@@ -186,10 +188,14 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
         PawlyCATRuntime runtime,
         Action<ProjectDto> onProjectOpened,
         Func<string, string?>? checkDeleteProjectBlocked = null,
-        DesktopSettingsService? settingsService = null)
+        DesktopSettingsService? settingsService = null,
+        AccountViewModel? account = null)
     {
         _runtime = runtime;
         _settingsService = settingsService ?? DesktopSettingsService.Shared;
+        _account = account;
+        if (_account is not null)
+            _account.WorkloadChanged += OnAccountWorkloadChanged;
         _onProjectOpened = onProjectOpened;
         _checkDeleteProjectBlocked = checkDeleteProjectBlocked;
         CreateWizard = new CreateProjectWizardViewModel(runtime, OnProjectCreatedFromWizardAsync, _settingsService);
@@ -328,7 +334,32 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
     }
 
     partial void OnActivitySummaryChanged(TranslationActivitySummaryDto value)
-        => NotifyActivityProperties();
+    {
+        ReadRestoredWorkload();
+        NotifyActivityProperties();
+    }
+
+    private void OnAccountWorkloadChanged(object? sender, EventArgs e) => RunOnUiThread(() =>
+    {
+        ReadRestoredWorkload();
+        NotifyActivityProperties();
+    });
+
+    private void ReadRestoredWorkload()
+    {
+        _restoredTotalWords = null;
+        try
+        {
+            var words = _account?.GetEffectiveWorkloadWords(ActivitySummary);
+            if (words != ActivitySummary.TotalWords)
+                _restoredTotalWords = words;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or
+            InvalidDataException or System.Text.Json.JsonException or OverflowException)
+        {
+            // The device's statistics remain available if a restored copy cannot be read.
+        }
+    }
 
     partial void OnHeatmapModeChanged(TranslationHeatmapMode value)
     {
@@ -933,6 +964,8 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
         {
             _settingsService.EffectiveUserNameChanged -= OnEffectiveUserNameChanged;
         }
+        if (_account is not null)
+            _account.WorkloadChanged -= OnAccountWorkloadChanged;
         LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
         foreach (var subscription in _subscriptions)
         {

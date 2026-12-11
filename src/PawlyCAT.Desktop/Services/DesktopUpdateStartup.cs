@@ -1,13 +1,18 @@
 using System.Runtime.InteropServices;
 using PawlyCAT.Core.Updates;
 using PawlyCAT.Desktop.Localization;
+using PawlyCAT.Desktop.ViewModels;
 
 namespace PawlyCAT.Desktop.Services;
 
 internal static class DesktopUpdateStartup
 {
-    internal static UpdateService? CreateService(string dataDirectory)
+    internal static IDesktopUpdateService? CreateService(string dataDirectory)
     {
+        if (OperatingSystem.IsMacOS())
+            return MacUpdateService.TryCreate(AppContext.BaseDirectory, dataDirectory,
+                UpdateConfiguration.FeedBaseUrl, UpdateConfiguration.TrustedRootKey);
+
         if (!OperatingSystem.IsWindows() || RuntimeInformation.ProcessArchitecture != Architecture.X64)
             return null;
 
@@ -29,8 +34,17 @@ internal static class DesktopUpdateStartup
         return new UpdateService(root, dataDirectory, feedUrl, trustedRootKey, allowLoopback);
     }
 
-    internal static async Task OnWindowReadyAsync(string[] args)
+    internal static async Task OnWindowReadyAsync(string[] args, UpdateViewModel updates)
     {
+        if (OperatingSystem.IsMacOS())
+        {
+            if (Array.IndexOf(args, "--update-failed") >= 0)
+                AppToastService.Instance.ShowWarning(Loc.T("Loc.Update.RolledBack"));
+            else if (updates.AcknowledgeMacLaunch(args) && updates.CurrentVersion is { } version)
+                AppToastService.Instance.ShowSuccess(Loc.F("Loc.Update.Applied", version));
+            return;
+        }
+
         var root = UpdateConfiguration.ResolveInstallRoot(AppContext.BaseDirectory);
         if (root is null)
             return;
@@ -52,7 +66,7 @@ internal static class DesktopUpdateStartup
             {
                 if (!File.Exists(pending))
                 {
-                    AppToastService.Instance.ShowSuccess(Loc.F("Loc.Update.Applied", args[index + 1]));
+                    AppToastService.Instance.ShowSuccess(Loc.F("Loc.Update.Applied", UpdateProtocol.FormatDisplayVersion(args[index + 1])));
                     return;
                 }
 

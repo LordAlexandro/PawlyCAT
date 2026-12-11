@@ -6,6 +6,7 @@ using Avalonia.Controls;
 using Avalonia.Threading;
 using PawlyCAT.Core;
 using PawlyCAT.Core.Accounts;
+using PawlyCAT.Core.Analytics;
 using PawlyCAT.Desktop.Localization;
 using PawlyCAT.Desktop.Services;
 using PawlyCAT.Desktop.Views;
@@ -27,6 +28,15 @@ public sealed partial class AccountViewModel
     private bool _requestingVaultRestore;
     private bool _requestingVaultUpload;
     private string? _cloudFeedback;
+
+    internal event EventHandler? WorkloadChanged;
+
+    internal long GetEffectiveWorkloadWords(TranslationActivitySummaryDto device)
+    {
+        return _snapshot.Profile is { } profile
+            ? _workloadStore.Effective(profile.Id, new(DateTimeOffset.UtcNow, device.TotalWords, device.TotalSegments)).WordCount
+            : device.TotalWords;
+    }
 
     public bool CanUseCloudStorage => IsOnline && !IsBusy;
     public bool HasCloudWorkload => _cloud?.WorkloadVersion is not null;
@@ -172,6 +182,7 @@ public sealed partial class AccountViewModel
                 ct.ThrowIfCancellationRequested();
                 _workloadStore.Restore(id, restored, latestDevice);
             }, ct);
+            WorkloadChanged?.Invoke(this, EventArgs.Empty);
             ct.ThrowIfCancellationRequested();
             _workloadReview = new(restored, latestDevice, status.Workload, status.WorkloadVersion);
             SetCloudStatus(status);
