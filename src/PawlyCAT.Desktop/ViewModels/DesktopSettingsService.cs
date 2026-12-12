@@ -26,6 +26,7 @@ public enum LanguageUsageScope
 public sealed class DesktopSettingsData
 {
     public bool AutoCheckUpdates { get; set; } = true;
+    public bool OfflineMode { get; set; }
     public string UiLanguage { get; set; } = LocalizationService.ZhCn;
     public string UserName { get; set; } = string.Empty;
     public EditorWindowMode EditorWindowMode { get; set; } = EditorWindowMode.Embedded;
@@ -190,6 +191,21 @@ public sealed class DesktopSettingsService
                 _stateVersion++;
             }
 
+            PersistLatest();
+        }
+    }
+
+    public bool OfflineMode
+    {
+        get { lock (_stateLock) return Current.OfflineMode; }
+        set
+        {
+            lock (_stateLock)
+            {
+                if (Current.OfflineMode == value) return;
+                Current.OfflineMode = value;
+                _stateVersion++;
+            }
             PersistLatest();
         }
     }
@@ -769,6 +785,7 @@ public sealed class DesktopSettingsService
             var data = new DesktopSettingsData
             {
                 AutoCheckUpdates = loaded.AutoCheckUpdates ?? true,
+                OfflineMode = loaded.OfflineMode,
                 UiLanguage = LocalizationService.NormalizeLanguageCode(loaded.UiLanguage),
                 UserName = NormalizeUserName(loaded.UserName),
                 EditorWindowMode = loaded.EditorWindowMode,
@@ -880,6 +897,7 @@ public sealed class DesktopSettingsService
                     Version: _stateVersion,
                     SecretVersion: _secretVersion,
                     AutoCheckUpdates: Current.AutoCheckUpdates,
+                    OfflineMode: Current.OfflineMode,
                     UiLanguage: LocalizationService.NormalizeLanguageCode(Current.UiLanguage),
                     UserName: NormalizeUserName(Current.UserName),
                     EditorWindowMode: Current.EditorWindowMode,
@@ -971,6 +989,7 @@ public sealed class DesktopSettingsService
             var dto = new SavedDesktopSettings
             {
                 AutoCheckUpdates = snapshot.AutoCheckUpdates,
+                OfflineMode = snapshot.OfflineMode,
                 UiLanguage = snapshot.UiLanguage,
                 UserName = snapshot.UserName,
                 EditorWindowMode = snapshot.EditorWindowMode,
@@ -1093,6 +1112,7 @@ public sealed class DesktopSettingsService
         long Version,
         long SecretVersion,
         bool AutoCheckUpdates,
+        bool OfflineMode,
         string UiLanguage,
         string UserName,
         EditorWindowMode EditorWindowMode,
@@ -1117,6 +1137,7 @@ public sealed class DesktopSettingsService
     private sealed class LoadedDesktopSettings
     {
         public bool? AutoCheckUpdates { get; set; }
+        public bool OfflineMode { get; set; }
         public string UiLanguage { get; set; } = LocalizationService.ZhCn;
         public string? UserName { get; set; }
         public EditorWindowMode EditorWindowMode { get; set; } = EditorWindowMode.Embedded;
@@ -1141,6 +1162,7 @@ public sealed class DesktopSettingsService
     private sealed class SavedDesktopSettings
     {
         public bool AutoCheckUpdates { get; set; } = true;
+        public bool OfflineMode { get; set; }
         public string UiLanguage { get; set; } = LocalizationService.ZhCn;
         public string UserName { get; set; } = string.Empty;
         public EditorWindowMode EditorWindowMode { get; set; } = EditorWindowMode.Embedded;

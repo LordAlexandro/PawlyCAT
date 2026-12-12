@@ -285,6 +285,25 @@
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource PawlyTextSecondary}" />
                                 </Border>
+                                <Button Classes="pawly-chip"
+                                        Padding="7,2"
+                                        MinHeight="22"
+                                        VerticalAlignment="Center"
+                                        IsVisible="{Binding ShowCloudProjectSync}"
+                                        IsEnabled="{Binding !IsCloudProjectSyncing}"
+                                        Command="{Binding SyncCloudProjectsCommand}"
+                                        ToolTip.Tip="{DynamicResource Loc.CloudProjects.SyncNowTooltip}">
+                                    <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                                        <PathIcon Width="11"
+                                                  Height="11"
+                                                  Foreground="{DynamicResource PawlyTextSecondary}"
+                                                  Data="{DynamicResource PawlyIconCloud}" />
+                                        <TextBlock Text="{Binding CloudProjectSyncStatusText}"
+                                                   FontSize="11"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
 
                             <StackPanel Grid.Column="1"

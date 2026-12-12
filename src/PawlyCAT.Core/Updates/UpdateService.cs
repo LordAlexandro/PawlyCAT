@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace PawlyCAT.Core.Updates;
 
 public enum UpdateStatus { UpToDate, Available, FullInstaller, SourceUnavailable }
-public sealed record UpdateCheck(UpdateStatus Status, string? Version = null, string? Notes = null, Uri? Installer = null, long DownloadBytes = 0);
+public sealed record UpdateCheck(UpdateStatus Status, string? Version = null, string? Notes = null, Uri? Installer = null, long DownloadBytes = 0, bool IsRequired = false);
 public sealed record UpdateProgress(long ReceivedBytes, long TotalBytes);
 
 public interface IDesktopUpdateService
@@ -58,6 +58,8 @@ public sealed class UpdateService : IDesktopUpdateService
 
     public async Task<UpdateCheck> CheckAsync(CancellationToken cancellationToken)
     {
+        using var network = ClientNetworkAccess.BeginRequest(cancellationToken);
+        cancellationToken = network.Token;
         if (_feed is null || _rootKey is null)
             throw new InvalidOperationException("No signed update feed is configured.");
         _candidate = null;
@@ -69,11 +71,13 @@ public sealed class UpdateService : IDesktopUpdateService
             out var keys, out var keyDigest, out var manifestDigest);
         var installer = manifest.Installer is { } full ? new Uri(_feed, full.Path) : null;
         var current = UpdateInstallation.Read<AppVersionInfo>(_installation.VersionFile);
+        var required = current is not null && UpdateProtocol.IsVersion(current.Version) &&
+            manifest.MinimumSupportedVersion is { } minimum && UpdateProtocol.CompareDisplayVersions(current.Version, minimum) < 0;
         var locallyNewer = current is not null && UpdateProtocol.IsVersion(current.Version) &&
             UpdateProtocol.CompareDisplayVersions(current.Version, manifest.Version) > 0;
         if (!_isRegistered(_installation) || current?.RuntimeId != UpdateProtocol.Platform)
             return locallyNewer ? new(UpdateStatus.UpToDate, current!.Version) :
-                new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes, installer);
+                new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes, installer, IsRequired: required);
 
         using var mutex = _installation.AcquireLock();
         try
@@ -88,7 +92,7 @@ public sealed class UpdateService : IDesktopUpdateService
                     !manifest.Files.All(item => UpdateInstallation.Matches(_installation.Resolve(item.Path), item)) ||
                     !(manifest.RuntimeFiles ?? []).All(item => UpdateInstallation.Matches(
                         _installation.Resolve(item.Path), item.Size, item.Sha256)))
-                    return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes, installer);
+                    return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes, installer, IsRequired: required);
                 // A fresh installer can adopt this signed release once its entire installed payload matches.
                 installed = new UpdateBundle(signedKeys, signedManifest);
                 _installation.CopyRunner();
@@ -109,19 +113,19 @@ public sealed class UpdateService : IDesktopUpdateService
             if (!UpdateProtocol.HasCompatibleRuntime(prior, manifest) || manifest.RuntimeVersion != current.RuntimeVersion ||
                 manifest.MinUpdaterVersion > UpdateProtocol.UpdaterVersion ||
                 !File.Exists(_installation.Resolve("app/PawlyCAT.Updater.exe")))
-                return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes, installer);
+                return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes, installer, IsRequired: required);
             var changed = manifest.Files.Where(item => !UpdateInstallation.Matches(_installation.Resolve(item.Path), item))
                 .DistinctBy(item => item.Sha256).ToArray();
             if (changed.Length == 0 && manifest.ReleaseSequence == prior.ReleaseSequence)
                 return new(UpdateStatus.UpToDate, current.Version);
             var result = new UpdateCheck(UpdateStatus.Available, manifest.Version, manifest.ReleaseNotes,
-                installer, changed.Sum(item => item.CompressedSize));
+                installer, changed.Sum(item => item.CompressedSize), required);
             _candidate = new(result, new(signedKeys, signedManifest), changed);
             return result;
         }
         catch (UnauthorizedAccessException)
         {
-            return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes, installer);
+            return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes, installer, IsRequired: required);
         }
         finally
         {
@@ -131,6 +135,8 @@ public sealed class UpdateService : IDesktopUpdateService
 
     public async Task DownloadAsync(UpdateCheck check, IProgress<UpdateProgress>? progress, CancellationToken cancellationToken)
     {
+        using var network = ClientNetworkAccess.BeginRequest(cancellationToken);
+        cancellationToken = network.Token;
         if (_candidate is not { } candidate || !ReferenceEquals(candidate.Check, check) || _feed is null)
             throw new InvalidOperationException("Check for updates before downloading.");
         long complete = 0;

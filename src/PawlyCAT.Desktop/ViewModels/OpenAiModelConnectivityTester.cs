@@ -5,6 +5,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using PawlyCAT.Core;
 using PawlyCAT.Desktop.Localization;
 
 namespace PawlyCAT.Desktop.ViewModels;
@@ -92,12 +93,13 @@ public sealed partial class OpenAiModelConnectivityTester
 
         try
         {
+            using var network = ClientNetworkAccess.BeginRequest(linkedCts.Token);
             var (statusCode, reasonPhrase, responseBody, isSuccess) = await SendProbeRequestAsync(
                 endpointUri,
                 trimmedApiKey,
                 trimmedModel,
                 useMaxCompletionTokens: false,
-                linkedCts.Token).ConfigureAwait(false);
+                network.Token).ConfigureAwait(false);
 
             if (!isSuccess &&
                 statusCode == HttpStatusCode.BadRequest &&
@@ -108,7 +110,7 @@ public sealed partial class OpenAiModelConnectivityTester
                     trimmedApiKey,
                     trimmedModel,
                     useMaxCompletionTokens: true,
-                    linkedCts.Token).ConfigureAwait(false);
+                    network.Token).ConfigureAwait(false);
             }
 
             stopwatch.Stop();

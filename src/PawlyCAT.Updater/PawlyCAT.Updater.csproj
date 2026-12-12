@@ -9,5 +9,7 @@
     <Compile Include="..\PawlyCAT.Core\Updates\UpdateManifest.cs" Link="Protocol\UpdateManifest.cs" />
     <Compile Include="..\PawlyCAT.Core\Updates\MacUpdateManifest.cs" Link="Protocol\MacUpdateManifest.cs" />
     <Compile Include="..\PawlyCAT.Core\Updates\UpdateInstallation.cs" Link="Protocol\UpdateInstallation.cs" />
+    <Compile Include="..\PawlyCAT.Core\Updates\MacBundleDelta.cs" Link="Protocol\MacBundleDelta.cs" />
+    <EmbeddedResource Include="..\..\scripts\desktop-runtime.json" LogicalName="desktop-runtime.json" />
   </ItemGroup>
 </Project>

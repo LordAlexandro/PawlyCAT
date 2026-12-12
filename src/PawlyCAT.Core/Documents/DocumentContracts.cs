@@ -23,7 +23,10 @@ public sealed record ExportDocumentPreflightResult(int FormatLossCount, int Prot
 public sealed record ImportTxtDocumentInput(string ProjectId, string FilePath);
 public sealed record ImportDocumentResult(DocumentDto Document, int SegmentCount);
 public sealed record ListDocumentsInput(string ProjectId);
-public sealed record DeleteDocumentInput(string DocumentId);
+public sealed record DeleteDocumentInput(string DocumentId)
+{
+    internal DateTimeOffset? ExpectedUpdatedAt { get; init; }
+}
 public sealed record DeleteDocumentResult(string DocumentId);
 public sealed record ExportTxtDocumentInput(string DocumentId, string OutputPath);
 public sealed record ExportDocumentResult(string DocumentId, string OutputPath, int ExportedSegmentCount);

@@ -17,16 +17,16 @@ internal static class MacUpdateApplier
     private const string MainExecutable = "Contents/MacOS/PawlyCAT.Desktop";
     private static readonly UnixFileMode PrivateDirectoryMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
 
-    public static async Task ApplyAsync(string app, string diskImage, string digest, int parentPid, string stage)
+    public static async Task ApplyAsync(string app, string patchPath, string digest, int parentPid, string stage)
     {
-        if (!Path.IsPathFullyQualified(app) || !Path.IsPathFullyQualified(stage) || !Path.IsPathFullyQualified(diskImage))
+        if (!Path.IsPathFullyQualified(app) || !Path.IsPathFullyQualified(stage) || !Path.IsPathFullyQualified(patchPath))
             throw new InvalidDataException("macOS update paths must be absolute.");
 
         app = Path.GetFullPath(app);
         stage = Path.GetFullPath(stage);
-        diskImage = Path.GetFullPath(diskImage);
-        if (!string.Equals(Path.GetDirectoryName(diskImage), stage, StringComparison.Ordinal) ||
-            Path.GetExtension(diskImage) != ".dmg" ||
+        patchPath = Path.GetFullPath(patchPath);
+        if (!string.Equals(Path.GetDirectoryName(patchPath), stage, StringComparison.Ordinal) ||
+            Path.GetExtension(patchPath) != ".pcdelta" ||
             File.GetUnixFileMode(stage) != PrivateDirectoryMode ||
             (File.GetAttributes(stage) & FileAttributes.ReparsePoint) != 0)
             throw new InvalidDataException("The macOS update staging directory is invalid.");
@@ -42,7 +42,7 @@ internal static class MacUpdateApplier
         using var writerLock = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         try
         {
-            await ApplyLockedAsync(app, diskImage, digest, parentPid, stage, request.Build, acknowledgement);
+            await ApplyLockedAsync(app, patchPath, digest, parentPid, stage, request.Build, acknowledgement);
         }
         catch (Exception)
         {
@@ -57,46 +57,35 @@ internal static class MacUpdateApplier
         }
     }
 
-    private static async Task ApplyLockedAsync(string app, string diskImage, string digest, int parentPid, string stage,
+    private static async Task ApplyLockedAsync(string app, string patchPath, string digest, int parentPid, string stage,
         MacUpdateBuild requestedBuild, string acknowledgement)
     {
         EnsurePawlyCATBundle(app);
         var installedBuild = ReadBuild(app);
         if (installedBuild.RuntimeId != requestedBuild.RuntimeId || !MacUpdateProtocol.IsNewer(installedBuild, requestedBuild))
             throw new InvalidDataException("The update does not advance the installed macOS build.");
-        if ((File.GetAttributes(diskImage) & FileAttributes.ReparsePoint) != 0)
-            throw new InvalidDataException("The update image must be a regular file.");
-        using (var image = new FileStream(diskImage, FileMode.Open, FileAccess.Read, FileShare.Read))
+        if ((File.GetAttributes(patchPath) & FileAttributes.ReparsePoint) != 0)
+            throw new InvalidDataException("The update patch must be a regular file.");
+        using (var image = new FileStream(patchPath, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             var actualHash = await SHA256.HashDataAsync(image);
             if (digest.Length != 64 || !CryptographicOperations.FixedTimeEquals(
                     Convert.FromHexString(digest), actualHash))
-                throw new CryptographicException("The macOS update image changed after download.");
+                throw new CryptographicException("The macOS update patch changed after download.");
         }
 
         // Prepare on the same filesystem so the two app directories can be swapped atomically.
         var work = Directory.CreateDirectory(Path.Combine(Path.GetDirectoryName(app)!,
             ".pawlycat-update-" + Guid.NewGuid().ToString("N")), PrivateDirectoryMode).FullName;
-        var mount = Directory.CreateDirectory(Path.Combine(stage, "mounted"), PrivateDirectoryMode).FullName;
         var candidate = Path.Combine(work, "PawlyCAT.app");
         var keepBackup = false;
         try
         {
-            try
-            {
-                await RunAsync("/usr/bin/hdiutil", ["attach", "-readonly", "-nobrowse", "-mountpoint", mount, diskImage]);
-                var source = Path.Combine(mount, "PawlyCAT.app");
-                EnsurePawlyCATBundle(source);
-                await RunAsync("/usr/bin/ditto", [source, candidate]);
-                await RunAsync("/usr/bin/codesign", ["--verify", "--deep", "--strict", candidate]);
-                if (ReadBuild(candidate) != requestedBuild)
-                    throw new InvalidDataException("The update image does not contain the requested macOS build.");
-            }
-            finally
-            {
-                try { await RunAsync("/usr/bin/hdiutil", ["detach", mount]); }
-                catch (Exception exception) when (exception is IOException or Win32Exception) { }
-            }
+            MacBundleDelta.Apply(app, patchPath, candidate);
+            EnsurePawlyCATBundle(candidate);
+            await RunAsync("/usr/bin/codesign", ["--verify", "--deep", "--strict", candidate]);
+            if (ReadBuild(candidate) != requestedBuild)
+                throw new InvalidDataException("The patch did not reconstruct the requested macOS build.");
 
             await WaitForParentAsync(parentPid);
             Swap(app, candidate);

@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Dock.Model.Controls;
 using Dock.Model.Core;
 using PawlyCAT.Core;
+using PawlyCAT.Core.Accounts;
 using PawlyCAT.Core.Agent;
 using PawlyCAT.Core.Documents;
 using PawlyCAT.Core.Projects;
@@ -21,7 +22,9 @@ namespace PawlyCAT.Desktop.ViewModels;
 public sealed partial class ProjectWorkspaceViewModel
 {
     [RelayCommand]
-    public async Task RefreshDocumentsAsync()
+    public Task RefreshDocumentsAsync() => RefreshDocumentsCoreAsync(preferDocumentId: null);
+
+    private async Task RefreshDocumentsCoreAsync(string? preferDocumentId)
     {
         if (IsLoadingDocuments || _disposed)
         {
@@ -48,11 +51,46 @@ public sealed partial class ProjectWorkspaceViewModel
                 return;
             }
 
-            var previouslySelectedId = SelectedDocument?.Id;
-            Documents.Clear();
+            IReadOnlyList<CloudDocumentSummary> cloudDocs = [];
+            if (ActiveAccountId is { } accountId && _cloudDocuments is not null)
+            {
+                try
+                {
+                    cloudDocs = await _cloudDocuments.ListCloudDocumentsAsync(accountId, ProjectId, CancellationToken.None);
+                }
+                catch (Exception ex) when (IsCloudOperationException(ex))
+                {
+                    ErrorMessage = Loc.T("Loc.CloudDocs.LoadCloudListFailed");
+                }
+            }
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            var previouslySelectedId = preferDocumentId ?? SelectedDocument?.Id;
+            var merged = new List<DocumentItemViewModel>(result.Data.Count + cloudDocs.Count);
+            var seenIds = new HashSet<string>(StringComparer.Ordinal);
+
             foreach (var dto in result.Data)
             {
-                Documents.Add(CreateDocumentItem(dto));
+                if (seenIds.Add(dto.Id))
+                    merged.Add(CreateDocumentItem(dto));
+            }
+
+            foreach (var cloud in cloudDocs)
+            {
+                if (seenIds.Add(cloud.Id))
+                    merged.Add(CreateDocumentItem(cloud));
+            }
+
+            merged.Sort((a, b) => b.UpdatedAt.CompareTo(a.UpdatedAt));
+
+            Documents.Clear();
+            foreach (var item in merged)
+            {
+                Documents.Add(item);
             }
 
             OnPropertyChanged(nameof(HasDocuments));
@@ -192,16 +230,41 @@ public sealed partial class ProjectWorkspaceViewModel
 
         try
         {
-            var docId = PendingDeleteDocument.Id;
-            var docName = PendingDeleteDocument.Name;
-            var result = await _runtime.Commands.ExecuteAsync<DeleteDocumentInput, DeleteDocumentResult>(
-                DocumentCommandNames.Delete,
-                new DeleteDocumentInput(docId));
+            var doc = PendingDeleteDocument;
+            var docId = doc.Id;
+            var docName = doc.Name;
 
-            if (!result.Success)
+            if (doc.IsCloud)
             {
-                DeleteDocumentErrorMessage = result.Error?.Message ?? Loc.T("Loc.Workspace.DeleteDocFailed");
-                return;
+                if (ActiveAccountId is not { } accountId || _cloudDocuments is null || doc.CloudSummary is not { } summary)
+                {
+                    DeleteDocumentErrorMessage = Loc.T("Loc.CloudStorage.Offline");
+                    return;
+                }
+
+                try
+                {
+                    await _cloudDocuments.DeleteCloudDocumentAsync(accountId, summary.Id, summary.Version, CancellationToken.None);
+                }
+                catch (Exception ex) when (IsCloudOperationException(ex))
+                {
+                    DeleteDocumentErrorMessage = FormatCloudError(ex);
+                    return;
+                }
+
+                _cloudPasswords.Remove(docId);
+            }
+            else
+            {
+                var result = await _runtime.Commands.ExecuteAsync<DeleteDocumentInput, DeleteDocumentResult>(
+                    DocumentCommandNames.Delete,
+                    new DeleteDocumentInput(docId));
+
+                if (!result.Success)
+                {
+                    DeleteDocumentErrorMessage = result.Error?.Message ?? Loc.T("Loc.Workspace.DeleteDocFailed");
+                    return;
+                }
             }
 
             RemoveDocumentById(docId);
@@ -232,6 +295,12 @@ public sealed partial class ProjectWorkspaceViewModel
     private void HandleDocumentDeleted(DocumentDeletedEvent evt)
     {
         if (evt.ProjectId != ProjectId)
+        {
+            return;
+        }
+
+        var existing = Documents.FirstOrDefault(d => d.Id == evt.DocumentId);
+        if (existing is { IsCloud: true })
         {
             return;
         }
@@ -332,7 +401,21 @@ public sealed partial class ProjectWorkspaceViewModel
         dto,
         SelectDocumentCommand,
         ExportDocumentCommand,
-        RequestDeleteDocumentCommand);
+        RequestDeleteDocumentCommand,
+        ConvertToCloudCommand,
+        ConvertToLocalCommand,
+        ManageCloudPasswordCommand,
+        IsAccountOnline);
+
+    private DocumentItemViewModel CreateDocumentItem(CloudDocumentSummary summary) => new(
+        summary,
+        SelectDocumentCommand,
+        ExportDocumentCommand,
+        RequestDeleteDocumentCommand,
+        ConvertToCloudCommand,
+        ConvertToLocalCommand,
+        ManageCloudPasswordCommand,
+        IsAccountOnline);
 
     private void SyncDocumentProgressFromSegments(string documentId)
     {

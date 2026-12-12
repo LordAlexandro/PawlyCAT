@@ -76,7 +76,8 @@ internal static class FeedPublisher
     }
 
     public static void Publish(string releaseRoot, string outputRoot, string rootPath, string releaseKeyPath,
-        long releaseSequence, long keySequence, string? installerPath, string? releaseNotes, string? signedKeysPath)
+        long releaseSequence, long keySequence, string? installerPath, string? releaseNotes, string? signedKeysPath,
+        string? minimumSupportedVersion)
     {
         if (releaseSequence <= 0 || keySequence <= 0)
             throw new ArgumentOutOfRangeException(nameof(releaseSequence), "Update sequences must be positive.");
@@ -86,6 +87,7 @@ internal static class FeedPublisher
         if (!UpdateProtocol.IsVersion(version.Version) || version.RuntimeId != UpdateProtocol.Platform ||
             !UpdateProtocol.IsVersion(version.RuntimeVersion))
             throw new InvalidDataException("Only valid win-x64 releases can be published.");
+        UpdateProtocol.ValidateMinimumVersion(version.Version, minimumSupportedVersion);
         using var publisher = LoadKey(releaseKeyPath);
         var publishingKey = DescribeKey(publisher);
         var keyId = publishingKey.Id;
@@ -156,19 +158,33 @@ internal static class FeedPublisher
                 var file = installation.Resolve(relative);
                 return new UpdateRuntimeFile(relative, UpdateInstallation.Hash(file), new FileInfo(file).Length);
             }).ToArray();
+        using (var stream = typeof(FeedPublisher).Assembly.GetManifestResourceStream("desktop-runtime.json")!)
+        using (var pin = System.Text.Json.JsonDocument.Parse(stream))
+        {
+            var listing = string.Join("\n", runtimeFiles.Select(f => $"{f.Path} {f.Sha256}"));
+            var hash = Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(listing)));
+            if (pin.RootElement.GetProperty("version").GetString() != version.RuntimeVersion ||
+                pin.RootElement.GetProperty("windowsFileSetSha256").GetString() != hash)
+                throw new InvalidDataException("Windows runtime no longer matches the pinned baseline.");
+        }
         var manifestPath = Path.Combine(outputRoot, "manifest.json");
         var manifest = new UpdateManifest(UpdateProtocol.Version, releaseSequence, version.Version, now, now.AddDays(30),
-            version.RuntimeId, version.RuntimeVersion, UpdateProtocol.UpdaterVersion, releaseNotes, null, records, runtimeFiles);
+            version.RuntimeId, version.RuntimeVersion, UpdateProtocol.UpdaterVersion, releaseNotes, null, records, runtimeFiles,
+            minimumSupportedVersion);
         var completingBaseline = false;
         UpdateManifest? previous = null;
         if (UpdateInstallation.Read<SignedUpdate>(manifestPath) is { } prior)
         {
             var priorKeys = previousKeys ?? signedKeys;
             previous = UpdateProtocol.VerifyManifest(priorKeys, prior, rootSpki, now, out _, out _, out _, requireFresh: false);
+            if (!UpdateProtocol.HasCompatibleRuntime(previous, manifest) ||
+                previous.RuntimeFiles is null || previous.MinUpdaterVersion < manifest.MinUpdaterVersion)
+                throw new InvalidDataException("The previous Windows release cannot apply this delta.");
             if (previous.ReleaseSequence == releaseSequence && previous.Installer is null && installerPath is not null &&
                 prior.KeyId == keyId && priorKeys == signedKeys && previous.Version == manifest.Version &&
                 previous.RuntimeVersion == manifest.RuntimeVersion && previous.Files.SequenceEqual(records) &&
                 previous.RuntimeFiles is not null && previous.RuntimeFiles.SequenceEqual(runtimeFiles) &&
+                (minimumSupportedVersion is null || previous.MinimumSupportedVersion == minimumSupportedVersion) &&
                 (releaseNotes is null || previous.ReleaseNotes == releaseNotes))
             {
                 manifest = previous;
@@ -188,22 +204,17 @@ internal static class FeedPublisher
         Console.WriteLine($"Released sequence {releaseSequence}, {records.Count} files, {records.Sum(item => item.CompressedSize)} compressed bytes.");
         if (previous is not null && !completingBaseline)
         {
-            if (!UpdateProtocol.HasCompatibleRuntime(previous, manifest))
-                Console.WriteLine($"Private runtime files changed ({previous.RuntimeVersion} to {manifest.RuntimeVersion}). Download the full installer.");
-            else
-            {
-                var priorFiles = previous.Files.ToDictionary(item => item.Path, item => item.Sha256, StringComparer.OrdinalIgnoreCase);
-                var changed = records.Where(item => !priorFiles.TryGetValue(item.Path, out var hash) || hash != item.Sha256)
-                    .DistinctBy(item => item.Sha256).ToArray();
-                Console.WriteLine($"From release {previous.ReleaseSequence}: {changed.Length} changed blobs, {changed.Sum(item => item.CompressedSize)} download bytes.");
-            }
+            var priorFiles = previous.Files.ToDictionary(item => item.Path, item => item.Sha256, StringComparer.OrdinalIgnoreCase);
+            var changed = records.Where(item => !priorFiles.TryGetValue(item.Path, out var hash) || hash != item.Sha256)
+                .DistinctBy(item => item.Sha256).ToArray();
+            Console.WriteLine($"From release {previous.ReleaseSequence}: {changed.Length} changed blobs, {changed.Sum(item => item.CompressedSize)} download bytes.");
         }
         if (manifest.Installer is { } full)
             Console.WriteLine($"Full installer: {full.Size} download bytes.");
     }
 
     public static void PublishMac(string imagePath, string outputRoot, string rootPath, string signedKeysPath,
-        string releaseKeyPath, MacUpdateBuild build)
+        string releaseKeyPath, MacUpdateBuild build, string targetApp, string[] baselines)
     {
         var image = new FileInfo(imagePath);
         if (!MacUpdateProtocol.IsValidBuild(build) || !image.Exists || image.Extension != ".dmg")
@@ -226,19 +237,61 @@ internal static class FeedPublisher
             var prior = UpdateProtocol.VerifyKeyDirectory(previousKeys, root, now, out var priorDigest, requireFresh: false);
             UpdateProtocol.CheckSequence(keys.Sequence, keysDigest, prior.Sequence, priorDigest);
         }
+        MacUpdateBuild? previousBuild = null;
         if (UpdateInstallation.Read<SignedUpdate>(manifestPath) is { } previous)
         {
             var prior = MacUpdateProtocol.VerifyManifest(previousKeys ?? signedKeys, previous, root, build.RuntimeId,
                 now, out _, out _, requireFresh: false);
-            if (!MacUpdateProtocol.IsNewer(prior.ToBuild(), build))
+            previousBuild = prior.ToBuild();
+            if (!MacUpdateProtocol.IsNewer(previousBuild, build))
                 throw new InvalidDataException("Advance both the build and sequence to replace an existing macOS feed.");
         }
 
+        if (previousBuild is null || baselines.Length is 0 or > 128 ||
+            UpdateInstallation.Read<MacUpdateBuild>(Path.Combine(targetApp, MacUpdateProtocol.BuildResource)) != build)
+            throw new InvalidDataException("Supply the previous signed feed, signed target app and installed baselines.");
+        var deltas = new List<MacDelta>();
+        var folder = Directory.CreateDirectory(Path.Combine(outputRoot, "deltas")).FullName;
+        foreach (var baseline in baselines)
+        {
+            var from = UpdateInstallation.Read<MacUpdateBuild>(Path.Combine(baseline, MacUpdateProtocol.BuildResource));
+            if (from is null || from.RuntimeId != build.RuntimeId || !MacUpdateProtocol.IsValidBuild(from) ||
+                !MacUpdateProtocol.IsNewer(from, build))
+                throw new InvalidDataException("Invalid source app for delta.");
+            var scratch = Directory.CreateTempSubdirectory("pawlycat-delta-");
+            try
+            {
+                var patch = Path.Combine(scratch.FullName, "patch");
+                MacBundleDelta.Create(baseline, targetApp, patch);
+                var size = new FileInfo(patch).Length;
+                if (size <= 0 || size >= image.Length)
+                    throw new InvalidDataException("The patch must be smaller than the DMG.");
+                var rebuilt = Path.Combine(scratch.FullName, "PawlyCAT.app");
+                MacBundleDelta.Apply(baseline, patch, rebuilt);
+                foreach (var file in Directory.EnumerateFiles(targetApp, "*", SearchOption.AllDirectories))
+                {
+                    var copy = Path.Combine(rebuilt, Path.GetRelativePath(targetApp, file));
+                    if (!UpdateInstallation.Matches(copy, new FileInfo(file).Length, UpdateInstallation.Hash(file)))
+                        throw new InvalidDataException("Reconstructed file mismatch.");
+                }
+                var hash = UpdateInstallation.Hash(patch);
+                var path = $"deltas/{hash}.pcdelta";
+                var destination = Path.Combine(outputRoot, path);
+                if (!File.Exists(destination)) UpdateInstallation.CopyAtomically(patch, destination);
+                if (!UpdateInstallation.Matches(destination, size, hash))
+                    throw new InvalidDataException("Invalid existing patch.");
+                deltas.Add(new(from, new(path, hash, size)));
+                Console.WriteLine($"Delta from sequence {from.ReleaseSequence}: {size} bytes.");
+            }
+            finally { scratch.Delete(recursive: true); }
+        }
+        if (!deltas.Any(d => d.From == previousBuild))
+            throw new InvalidDataException("The previous signed release needs a matching delta.");
         var name = $"PawlyCAT-{UpdateProtocol.FormatDisplayVersion(build.Version)}-{build.RuntimeId}-rev{build.Revision}-seq{build.ReleaseSequence}.dmg";
         var installer = new UpdateInstaller($"installers/{name}", UpdateInstallation.Hash(image.FullName), image.Length);
         var expiresAt = now.AddDays(30) < keys.ExpiresAt ? now.AddDays(30) : keys.ExpiresAt;
         var manifest = new MacUpdateManifest(UpdateProtocol.Version, build.ReleaseSequence, build.Version, build.Revision,
-            now, expiresAt, build.RuntimeId, null, installer);
+            now, expiresAt, build.RuntimeId, null, installer, deltas.ToArray());
         var signed = UpdateProtocol.Sign(manifest, publisherKey.Id, publisher);
         _ = MacUpdateProtocol.VerifyManifest(signedKeys, signed, root, build.RuntimeId, now, out _, out _);
 

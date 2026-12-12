@@ -179,12 +179,25 @@
                                             <CheckBox Content="{DynamicResource Loc.Account.ShowPassword}"
                                                       IsChecked="{Binding Account.IsPasswordVisible}" IsEnabled="{Binding !Account.IsBusy}" />
                                         </StackPanel>
+                                        <TextBlock Text="{DynamicResource Loc.Account.LegalNotice}" TextWrapping="Wrap"
+                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                                        <WrapPanel ItemSpacing="8" LineSpacing="4" IsEnabled="{Binding !Account.IsOffline}">
+                                            <Button Classes="pawly-ghost" Content="{DynamicResource Loc.Account.Terms}"
+                                                    Command="{Binding Account.OpenLegalPageCommand}" CommandParameter="terms" />
+                                            <Button Classes="pawly-ghost" Content="{DynamicResource Loc.Account.PrivacyPolicy}"
+                                                    Command="{Binding Account.OpenLegalPageCommand}" CommandParameter="privacy" />
+                                        </WrapPanel>
+                                        <CheckBox x:Name="AccountOverseasConsent" HorizontalAlignment="Stretch"
+                                                  IsChecked="{Binding Account.AcceptedOverseasProcessing, Mode=TwoWay}" IsEnabled="{Binding !Account.IsBusy}">
+                                            <TextBlock Text="{DynamicResource Loc.Account.OverseasConsent}" TextWrapping="Wrap" />
+                                        </CheckBox>
                                         <WrapPanel ItemSpacing="8" LineSpacing="8">
                                             <Button Classes="pawly-primary" Content="{DynamicResource Loc.Account.SignIn}"
                                                     IsEnabled="{Binding Account.CanSubmitCredentials}"
                                                     Command="{Binding Account.SubmitCredentialsCommand}" />
                                             <Button x:Name="AccountCreateButton" Classes="pawly-ghost"
                                                     Content="{DynamicResource Loc.Account.Register}"
+                                                    IsVisible="{Binding Account.CanOpenRegistration}"
                                                     IsEnabled="{Binding !Account.IsBusy}" ToolTip.Tip="{DynamicResource Loc.Account.RegisterInBrowser}"
                                                     Command="{Binding Account.OpenRegistrationPageCommand}" />
                                         </WrapPanel>
@@ -239,6 +252,49 @@
                                                 </WrapPanel>
                                             </StackPanel>
                                         </Border>
+                                        <Border x:Name="AccountEmailBindingSection" IsVisible="{Binding Account.ShowEmailBinding}"
+                                                BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
+                                            <StackPanel Spacing="10">
+                                                <StackPanel Spacing="4">
+                                                    <TextBlock Text="{DynamicResource Loc.Account.EmailBindTitle}" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                    <TextBlock Text="{DynamicResource Loc.Account.EmailBindHint}" FontSize="12.5"
+                                                               TextWrapping="Wrap" Foreground="{DynamicResource PawlyTextSecondary}" />
+                                                </StackPanel>
+                                                <StackPanel Spacing="5">
+                                                    <TextBlock Text="{DynamicResource Loc.Account.EmailAddress}" FontWeight="SemiBold" />
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <TextBox x:Name="AccountEmailAddressBox" Grid.Column="0"
+                                                                 Text="{Binding Account.EmailAddress}"
+                                                                 Watermark="{DynamicResource Loc.Account.EmailAddress}"
+                                                                 AutomationProperties.Name="{DynamicResource Loc.Account.EmailAddress}"
+                                                                 IsEnabled="{Binding !Account.IsBusy}" />
+                                                        <Button x:Name="AccountSendEmailCodeButton" Grid.Column="1" Classes="pawly-ghost"
+                                                                Content="{DynamicResource Loc.Account.SendEmailCode}"
+                                                                Command="{Binding Account.RequestEmailBindingCodeCommand}"
+                                                                IsEnabled="{Binding !Account.IsBusy}" />
+                                                    </Grid>
+                                                </StackPanel>
+                                                <StackPanel Spacing="5">
+                                                    <TextBlock Text="{DynamicResource Loc.Account.EmailCode}" FontWeight="SemiBold" />
+                                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                        <TextBox x:Name="AccountEmailCodeBox" Grid.Column="0" MaxLength="6"
+                                                                 Text="{Binding Account.EmailCode}"
+                                                                 Watermark="{DynamicResource Loc.Account.EmailCode}"
+                                                                 AutomationProperties.Name="{DynamicResource Loc.Account.EmailCode}"
+                                                                 IsEnabled="{Binding !Account.IsBusy}">
+                                                            <TextBox.KeyBindings>
+                                                                <KeyBinding Gesture="Enter" Command="{Binding Account.ConfirmEmailBindingCommand}" />
+                                                            </TextBox.KeyBindings>
+                                                        </TextBox>
+                                                        <Button x:Name="AccountBindEmailButton" Grid.Column="1" Classes="pawly-primary"
+                                                                Content="{DynamicResource Loc.Account.BindEmail}"
+                                                                Command="{Binding Account.ConfirmEmailBindingCommand}"
+                                                                IsEnabled="{Binding !Account.IsBusy}" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
                                     </StackPanel>
 
                                     <Button x:Name="AccountSignOutButton" Classes="pawly-ghost" HorizontalAlignment="Left"
@@ -268,6 +324,36 @@
                                     </Grid>
                                     <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding Account.CloudQuotaPercent, Mode=OneWay}"
                                                  AutomationProperties.Name="{Binding Account.CloudQuotaLabel}" />
+                                    <TextBlock Text="{Binding Account.CloudQuotaBreakdownLabel}"
+                                               IsVisible="{Binding Account.HasCloudStatus}"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource PawlyTextSecondary}" />
+
+                                    <Border BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0"
+                                            IsVisible="{Binding Account.ShowCloudMaxDocumentLimit}">
+                                        <StackPanel Spacing="6">
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <TextBlock Text="{DynamicResource Loc.CloudStorage.MaxDocSizeTitle}" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Account.CloudMaxDocumentLimitValueText}"
+                                                           FontFamily="{StaticResource PawlyMonoFontFamily}" FontSize="12" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" Foreground="{DynamicResource PawlyTextPrimary}" />
+                                            </Grid>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                <Slider Grid.Column="0" Minimum="1" Maximum="50"
+                                                        IsSnapToTickEnabled="True" TickFrequency="1"
+                                                        VerticalAlignment="Center"
+                                                        IsEnabled="{Binding Account.CanUseCloudStorage}"
+                                                        Value="{Binding Account.CloudMaxDocumentMb, Mode=TwoWay}"
+                                                        AutomationProperties.Name="{DynamicResource Loc.CloudStorage.MaxDocSizeTitle}" />
+                                                <Button Grid.Column="1" Classes="pawly-ghost" Padding="12,5"
+                                                        VerticalAlignment="Center"
+                                                        Click="OnSaveCloudMaxDocumentLimit"
+                                                        IsEnabled="{Binding Account.CanSaveMaxDocumentLimit}"
+                                                        Content="{DynamicResource Loc.Common.Save}" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
 
                                     <Border BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
                                         <StackPanel Spacing="7">
@@ -362,6 +448,76 @@
                                                         IsVisible="{Binding Account.HasCloudVault}"
                                                         IsEnabled="{Binding Account.CanDeleteCloudVault}" />
                                             </WrapPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Text="{DynamicResource Loc.CloudStorage.DocumentsTitle}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{DynamicResource Loc.CloudStorage.NoDocuments}" Classes="cloud-copy"
+                                                       IsVisible="{Binding Account.ShowEmptyCloudDocuments}" />
+                                            <ItemsControl ItemsSource="{Binding Account.CloudDocuments}"
+                                                          IsVisible="{Binding Account.HasCloudDocuments}"
+                                                          IsEnabled="{Binding Account.CanUseCloudStorage}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Spacing="6" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:CloudStorageDocumentItemViewModel">
+                                                        <Border Classes="cloud-compare-card" Padding="10,8">
+                                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                                <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+                                                                    <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="3">
+                                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                                                   TextTrimming="CharacterEllipsis" MaxWidth="260"
+                                                                                   VerticalAlignment="Center"
+                                                                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                                                                        <Border Classes="pawly-slice-badge" VerticalAlignment="Center">
+                                                                            <TextBlock Text="{Binding FormatBadge}" FontSize="10" FontWeight="SemiBold"
+                                                                                       Foreground="{DynamicResource PawlySliceBadgeText}" />
+                                                                        </Border>
+                                                                        <Border Classes="pawly-amber-pill" Padding="6,1" VerticalAlignment="Center"
+                                                                                IsVisible="{Binding IsEncrypted}">
+                                                                            <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                                                                <PathIcon Width="10" Height="10"
+                                                                                          Foreground="{DynamicResource PawlyWarningBrush}"
+                                                                                          Data="{DynamicResource PawlyIconLock}" />
+                                                                                <TextBlock Text="{Binding EncryptedBadgeText}" FontSize="10" FontWeight="SemiBold"
+                                                                                           Foreground="{DynamicResource PawlyWarningBrush}" />
+                                                                            </StackPanel>
+                                                                        </Border>
+                                                                    </WrapPanel>
+                                                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                                                        <TextBlock Text="{Binding LanguagePairText}" FontSize="11.5"
+                                                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                                                                        <TextBlock Text="·" FontSize="11.5" Foreground="{DynamicResource PawlyTextMuted}" />
+                                                                        <TextBlock Text="{Binding ProgressText}" FontSize="11.5"
+                                                                                   FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+                                                                        <TextBlock Text="·" FontSize="11.5" Foreground="{DynamicResource PawlyTextMuted}" />
+                                                                        <TextBlock Text="{Binding SizeText}" FontSize="11.5"
+                                                                                   FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                                                                   Foreground="{DynamicResource PawlyTextMuted}" />
+                                                                    </StackPanel>
+                                                                </StackPanel>
+                                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                                                    <Button Classes="pawly-ghost" Padding="8,4" FontSize="11.5"
+                                                                            Click="OnManageCloudDocumentPassword"
+                                                                            Content="{DynamicResource Loc.CloudStorage.DocPasswordBtn}" />
+                                                                    <Button Classes="pawly-ghost" Padding="8,4" FontSize="11.5"
+                                                                            Click="OnConvertCloudDocumentToLocal"
+                                                                            Content="{DynamicResource Loc.CloudStorage.DocToLocalBtn}" />
+                                                                    <Button Classes="pawly-danger-ghost" Padding="8,4" FontSize="11.5"
+                                                                            Click="OnDeleteCloudDocument"
+                                                                            Content="{DynamicResource Loc.Common.Delete}" />
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
                                         </StackPanel>
                                     </Border>
 
@@ -880,8 +1036,21 @@
                                                 IsVisible="{Binding Updates.HasInstaller}" IsEnabled="{Binding !Updates.IsBusy}" />
                                     </WrapPanel>
                                     <Border BorderBrush="{DynamicResource PawlyBorderBrush}" BorderThickness="0,1,0,0"
-                                            Padding="0,8,0,0" IsVisible="{Binding Updates.IsConfigured}">
-                                        <CheckBox Content="{DynamicResource Loc.Update.AutoCheck}" IsChecked="{Binding Updates.AutoCheck}" />
+                                            Padding="0,10,0,0">
+                                        <StackPanel Spacing="10">
+                                            <CheckBox Content="{DynamicResource Loc.Update.AutoCheck}"
+                                                      IsChecked="{Binding Updates.AutoCheck}"
+                                                      IsVisible="{Binding Updates.IsConfigured}" />
+                                            <StackPanel Spacing="4">
+                                                <CheckBox x:Name="UpdateOfflineModeCheckBox"
+                                                          Content="{DynamicResource Loc.Update.OfflineMode}"
+                                                          IsChecked="{Binding Updates.IsOfflineMode}" />
+                                                <TextBlock Text="{DynamicResource Loc.Update.OfflineModeHint}"
+                                                           FontSize="12"
+                                                           TextWrapping="Wrap"
+                                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                                            </StackPanel>
+                                        </StackPanel>
                                     </Border>
                                 </StackPanel>
                             </Border>

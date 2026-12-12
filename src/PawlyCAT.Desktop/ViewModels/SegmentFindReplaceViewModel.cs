@@ -34,7 +34,8 @@ public sealed partial class SegmentFindReplaceViewModel : ViewModelBase, IDispos
     public bool IsFieldBoth => SelectedField == SegmentSearchField.Both;
     public bool IsFieldSource => SelectedField == SegmentSearchField.Source;
     public bool IsFieldTarget => SelectedField == SegmentSearchField.Target;
-    public bool CanReplace => !IsBusy && !string.IsNullOrEmpty(SearchText) && _workspace.HasSelectedDocument;
+    public bool IsCloudDocument => _workspace.IsCurrentDocumentCloud;
+    public bool CanReplace => !IsBusy && !string.IsNullOrEmpty(SearchText) && _workspace.HasSelectedDocument && !_workspace.IsCurrentDocumentCloud;
 
     public string HitCounterText => Hits.Count > 0 && CurrentHitIndex >= 0 && CurrentHitIndex < Hits.Count
         ? $"{CurrentHitIndex + 1} / {Hits.Count}"
@@ -117,6 +118,7 @@ public sealed partial class SegmentFindReplaceViewModel : ViewModelBase, IDispos
     {
         DiscardUndoReceipt();
         PreviewSummaryText = null;
+        OnPropertyChanged(nameof(IsCloudDocument));
         OnPropertyChanged(nameof(CanReplace));
         if (IsOpen)
         {
@@ -265,6 +267,11 @@ public sealed partial class SegmentFindReplaceViewModel : ViewModelBase, IDispos
             return;
         if (_workspace.SelectedDocument is not { } doc)
             return;
+        if (doc.IsCloud)
+        {
+            PreviewSummaryText = Loc.T("Loc.CloudDocs.ReplaceUnavailable");
+            return;
+        }
         if (_workspace.TryBlockActionForPendingHiddenDraft())
             return;
 
@@ -294,6 +301,11 @@ public sealed partial class SegmentFindReplaceViewModel : ViewModelBase, IDispos
             return;
         if (_workspace.SelectedDocument is not { } doc)
             return;
+        if (doc.IsCloud)
+        {
+            PreviewSummaryText = Loc.T("Loc.CloudDocs.ReplaceUnavailable");
+            return;
+        }
         if (_workspace.TryBlockActionForPendingHiddenDraft())
             return;
 

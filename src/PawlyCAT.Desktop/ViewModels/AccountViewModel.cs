@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using PawlyCAT.Core;
 using PawlyCAT.Core.Accounts;
 using PawlyCAT.Desktop.Localization;
+using PawlyCAT.Desktop.Services;
 
 namespace PawlyCAT.Desktop.ViewModels;
 
@@ -24,11 +25,16 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
     private bool _validateInput;
     private bool _refreshingProfile;
 
-    internal AccountViewModel(AccountService account, DesktopSettingsService settings, PawlyCATRuntime runtime)
+    internal AccountViewModel(
+        AccountService account,
+        DesktopSettingsService settings,
+        PawlyCATRuntime runtime,
+        CloudDocumentService? cloudDocuments = null)
     {
         _account = account;
         _settings = settings;
         _runtime = runtime;
+        _cloudDocuments = cloudDocuments ?? new CloudDocumentService(runtime, account);
         _workloadStore = new(settings.DataDirectory);
         InitializeCloudStorage();
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
@@ -49,21 +55,44 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanSubmitCredentials), nameof(CanSaveName), nameof(ShowBusyStatus),
-        nameof(CanUseCloudStorage), nameof(CanDeleteCloudWorkload), nameof(CanDeleteCloudVault), nameof(CanEditProfile))]
+        nameof(CanUseCloudStorage), nameof(CanDeleteCloudWorkload), nameof(CanDeleteCloudVault),
+        nameof(CanSaveMaxDocumentLimit), nameof(CanEditProfile))]
     private bool _isBusy;
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanSubmitCredentials))]
+    private bool _acceptedOverseasProcessing;
+
+    [RelayCommand]
+    private void OpenLegalPage(string page)
+    {
+        if (ClientNetworkAccess.IsOffline || page is not ("terms" or "privacy"))
+            return;
+        try
+        {
+            Process.Start(new ProcessStartInfo($"https://pawlycat.top/{page}.html") { UseShellExecute = true })?.Dispose();
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            SetFeedback("Loc.Account.OpenRegistrationFailed", isError: true);
+        }
+    }
+
     public bool IsAvailable => _account.IsConfigured;
+    public bool CanOpenRegistration => !ClientNetworkAccess.IsAccountBlocked &&
+        DesktopAccountSessionStore.LocalVerificationInstance is null;
     public bool HasProfile => _snapshot.Profile is not null;
-    public bool IsOffline => _snapshot.State == AccountState.Offline;
-    public bool IsOnline => _snapshot.State == AccountState.Online;
+    public bool IsOffline => ClientNetworkAccess.IsAccountBlocked || _snapshot.State == AccountState.Offline;
+    public bool IsOnline => !ClientNetworkAccess.IsAccountBlocked && _snapshot.State == AccountState.Online;
     public bool NeedsReauthentication => _snapshot.State == AccountState.ReauthenticationRequired;
     public bool NeedsSignIn => !HasProfile;
     public bool CanSignOut => HasProfile || NeedsReauthentication;
+    public string? ProfileId => _snapshot.Profile?.Id;
     public string? ProfileUsername => _snapshot.Profile?.Username;
     public string? ProfileName => _snapshot.Profile?.DisplayName;
     public string ProfileInitial => ProfileName is { Length: > 0 } name ? StringInfo.GetNextTextElement(name) : string.Empty;
     public string HeaderText => _snapshot.Profile?.DisplayName ?? Loc.T("Loc.Account.SignIn");
-    public string AccountStatus => Loc.T(_snapshot.State switch
+    public string AccountStatus => Loc.T((IsOffline ? AccountState.Offline : _snapshot.State) switch
     {
         AccountState.Online => "Loc.Account.Online",
         AccountState.Offline => "Loc.Account.Offline",
@@ -75,7 +104,7 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
     public bool HasFeedbackError { get; private set; }
     public bool ShowBusyStatus => IsBusy && _busyKey is not null;
     public string? BusyStatus => _busyKey is null ? null : Loc.T(_busyKey);
-    public bool CanSubmitCredentials => IsAvailable && NeedsSignIn && !IsBusy;
+    public bool CanSubmitCredentials => AcceptedOverseasProcessing && IsAvailable && !ClientNetworkAccess.IsAccountBlocked && NeedsSignIn && !IsBusy;
     public bool HasUsernameError => _validateInput && UsernameErrorKey is not null;
     public bool HasPasswordError => _validateInput && PasswordErrorKey is not null;
     public string? UsernameError => HasUsernameError ? Loc.T(UsernameErrorKey!) : null;
@@ -108,7 +137,7 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
 
     internal async Task RefreshProfileIfDueAsync()
     {
-        if (!HasProfile || IsBusy || _refreshingProfile || _lifetime.IsCancellationRequested ||
+        if (ClientNetworkAccess.IsAccountBlocked || !HasProfile || IsBusy || _refreshingProfile || _lifetime.IsCancellationRequested ||
             (_lastProfileRead is long lastRead && Stopwatch.GetElapsedTime(lastRead) < ProfileRefreshInterval))
             return;
 
@@ -132,12 +161,45 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
         {
             _refreshingProfile = false;
         }
+        await RefreshEmailCapabilitiesAsync();
+    }
+
+    internal void ApplyNetworkMode()
+    {
+        if (ClientNetworkAccess.IsAccountBlocked)
+        {
+            CloseProfileEditor();
+            ClearEmailBindingInput();
+            var panelOpen = _cloudPanelSession is not null;
+            LeaveCloudStoragePanel();
+            if (panelOpen)
+                EnterCloudStoragePanel();
+        }
+        OnPropertyChanged(nameof(IsOnline));
+        OnPropertyChanged(nameof(IsOffline));
+        OnPropertyChanged(nameof(AccountStatus));
+        OnPropertyChanged(nameof(CanOpenRegistration));
+        OnPropertyChanged(nameof(CanSubmitCredentials));
+        OnPropertyChanged(nameof(CanUseCloudStorage));
+        OnPropertyChanged(nameof(CanEditProfile));
+        OnPropertyChanged(nameof(CanSaveName));
+        OnPropertyChanged(nameof(ShowEmailBinding));
+        if (!ClientNetworkAccess.IsAccountBlocked)
+        {
+            if (!HasProfile && !NeedsReauthentication)
+                _ = RestoreAsync();
+            else
+            {
+                _lastProfileRead = null;
+                _ = RefreshProfileIfDueAsync();
+            }
+        }
     }
 
     [RelayCommand]
     private void OpenRegistrationPage()
     {
-        if (IsBusy)
+        if (IsBusy || !CanOpenRegistration)
             return;
 
         ClearPassword();
@@ -167,13 +229,15 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
         var username = Username;
         var password = Password;
         ClearPassword();
-        return RunAsync(async token => SetSnapshot(await _account.LoginAsync(username, password, token)),
+        return RunAsync(async token => SetSnapshot(await _account.LoginWithConsentAsync(username, password, token)),
             "Loc.Account.SigningIn");
     }
 
     internal void LeaveAccountPanel()
     {
+        AcceptedOverseasProcessing = false;
         ClearPassword();
+        ClearEmailBindingInput();
         CloseProfileEditor();
         LeaveCloudStoragePanel();
     }
@@ -256,9 +320,14 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
                 CloseProfileEditor();
             SetFeedback(exception.Code switch
             {
+                "legal_consent_required" => "Loc.Account.LegalChanged",
                 "invalid_credentials" => "Loc.Account.InvalidCredentials",
                 "rate_limited" => "Loc.Account.RateLimited",
                 "profile_account_changed" => "Loc.Account.ProfileAccountChanged",
+                "invalid_email" => "Loc.Account.InvalidEmail",
+                "invalid_email_code" => "Loc.Account.InvalidEmailCode",
+                "email_already_bound" => "Loc.Account.EmailAlreadyBound",
+                "email_verification_unavailable" or "email_delivery_unavailable" => "Loc.Account.EmailUnavailable",
                 _ => "Loc.Account.RequestFailed"
             }, isError: true);
         }
@@ -293,6 +362,7 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
         if (accountChanged)
         {
             CloseProfileEditor();
+            ClearEmailBindingInput();
             SetCloudStatus(null);
             SetCloudFeedback(null);
             WorkloadChanged?.Invoke(this, EventArgs.Empty);
@@ -310,15 +380,19 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsOnline));
         OnPropertyChanged(nameof(NeedsReauthentication));
         OnPropertyChanged(nameof(CanSignOut));
+        AcceptedOverseasProcessing = false;
         if (snapshot.Profile is not null)
             ClearPassword();
+        OnPropertyChanged(nameof(ProfileId));
         OnPropertyChanged(nameof(ProfileUsername));
         OnPropertyChanged(nameof(ProfileName));
         OnPropertyChanged(nameof(ProfileInitial));
         OnPropertyChanged(nameof(CanSaveName));
         OnPropertyChanged(nameof(CanEditProfile));
         OnPropertyChanged(nameof(CanSubmitCredentials));
+        OnPropertyChanged(nameof(ShowEmailBinding));
         OnLanguageChanged(null, LocalizationService.Instance.CurrentLanguage);
+        _ = RefreshEmailCapabilitiesAsync();
     }
 
     private void SetFeedback(string? key, bool isError = false)
@@ -344,6 +418,7 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
     {
         _lifetime.Cancel();
         ClearPassword();
+        ClearEmailBindingInput();
         CloseProfileEditor();
         UpdateProfileAvatar(null);
         DisposeCloudStorage();

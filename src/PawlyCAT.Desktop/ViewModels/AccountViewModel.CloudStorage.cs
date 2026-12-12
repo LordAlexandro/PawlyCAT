@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -18,10 +19,12 @@ public sealed partial class AccountViewModel
     private const string StorageLocale = "Loc.CloudStorage.";
     private static readonly byte[] FingerprintKey = RandomNumberGenerator.GetBytes(32);
     private readonly PawlyCATRuntime _runtime;
+    private readonly CloudDocumentService _cloudDocuments;
     private readonly DesktopCloudWorkloadStore _workloadStore;
     private CancellationTokenSource? _cloudPanelSession;
     private bool _refreshWhenIdle;
     private CloudStorageStatus? _cloud;
+    private int _cloudMaxDocumentMb = 20;
     private WorkloadReview? _workloadReview;
     private ApiReview? _apiReview;
     private string? _matchedApiVersion;
@@ -29,29 +32,59 @@ public sealed partial class AccountViewModel
     private bool _requestingVaultUpload;
     private string? _cloudFeedback;
 
+    public ObservableCollection<CloudStorageDocumentItemViewModel> CloudDocuments { get; } = [];
+
     internal event EventHandler? WorkloadChanged;
 
-    internal long GetEffectiveWorkloadWords(TranslationActivitySummaryDto device)
+    internal CloudWorkloadSnapshot? GetEffectiveWorkload(TranslationActivitySummaryDto device)
     {
-        return _snapshot.Profile is { } profile
-            ? _workloadStore.Effective(profile.Id, new(DateTimeOffset.UtcNow, device.TotalWords, device.TotalSegments)).WordCount
-            : device.TotalWords;
+        if (_snapshot.Profile is not { } profile)
+            return null;
+
+        var local = CloudWorkloadActivity.FromDevice(device);
+        var effective = _workloadStore.Effective(profile.Id, local);
+        return ReferenceEquals(local, effective) ? null : effective;
     }
 
     public bool CanUseCloudStorage => IsOnline && !IsBusy;
+    public bool HasCloudStatus => _cloud is not null;
+    public bool ShowCloudMaxDocumentLimit => IsOnline && _cloud is not null;
     public bool HasCloudWorkload => _cloud?.WorkloadVersion is not null;
     public bool HasCloudVault => _cloud?.ApiVaultVersion is not null;
+    public bool HasCloudDocuments => CloudDocuments.Count > 0;
+    public bool ShowEmptyCloudDocuments => _cloud is not null && CloudDocuments.Count == 0;
     public bool CanDeleteCloudWorkload => CanUseCloudStorage && HasCloudWorkload;
     public bool CanDeleteCloudVault => CanUseCloudStorage && HasCloudVault;
     public string CloudQuotaLabel => _cloud is { } cloud
         ? Loc.F(StorageLocale + "Quota", FormatSize(cloud.UsedBytes), FormatSize(cloud.QuotaBytes))
         : CloudText("InitialQuota");
+    public string? CloudQuotaBreakdownLabel => _cloud is { } cloud
+        ? Loc.F(StorageLocale + "DocumentsBreakdown", cloud.DocumentCount, FormatSize(cloud.DocumentsUsedBytes))
+        : null;
     public double CloudQuotaPercent => _cloud is { QuotaBytes: > 0 } cloud ?
         Math.Clamp(100d * cloud.UsedBytes / cloud.QuotaBytes, 0d, 100d) : 0;
+    public double CloudMaxDocumentMb
+    {
+        get => _cloudMaxDocumentMb;
+        set
+        {
+            var clamped = Math.Clamp((int)Math.Round(value), 1, 50);
+            if (_cloudMaxDocumentMb == clamped)
+                return;
+            _cloudMaxDocumentMb = clamped;
+            OnPropertyChanged(nameof(CloudMaxDocumentMb));
+            OnPropertyChanged(nameof(CloudMaxDocumentLimitValueText));
+            OnPropertyChanged(nameof(CanSaveMaxDocumentLimit));
+        }
+    }
+    public string CloudMaxDocumentLimitValueText => $"{_cloudMaxDocumentMb} MB";
+    public bool CanSaveMaxDocumentLimit => CanUseCloudStorage && _cloud is { } cloud &&
+        _cloudMaxDocumentMb is >= 1 and <= 50 && _cloudMaxDocumentMb * 1_000_000 != cloud.MaxDocumentBytes;
     public bool HasWorkloadComparison => _workloadReview is { Matches: false };
     public bool CanRestoreCloudWorkload => HasWorkloadComparison && _workloadReview?.Cloud is not null;
     public bool CloudWorkloadSynced => _workloadReview is { Matches: true };
-    public string CloudWorkloadLabel => CloudWorkloadSynced ? CloudText("Synced") :
+    public string CloudWorkloadLabel => CloudWorkloadSynced ?
+        CloudText(_workloadReview!.Cloud?.Days is null ? "SyncedTotalsOnly" : "Synced") :
         _workloadReview is { } review ? CloudText(review.Cloud is null ? "NoWorkload" : "Different") : CloudText("RefreshHint");
     public string? LocalWorkloadComparison => _workloadReview is { } workload ? FormatWorkload(workload.Local, includeDate: false) : null;
     public string RemoteWorkloadComparison => _workloadReview?.Cloud is { } workload ?
@@ -150,10 +183,100 @@ public sealed partial class AccountViewModel
     {
         var cloud = await _account.ReadStorageAsync(id, ct);
         var device = await ReadDeviceWorkloadAsync(ct);
+        var docs = await _cloudDocuments.ListCloudDocumentsAsync(id, projectId: null, ct);
         var effective = _workloadStore.Effective(id, device);
         ct.ThrowIfCancellationRequested();
         _workloadReview = new(effective, device, cloud.Workload, cloud.WorkloadVersion);
         SetCloudStatus(cloud);
+        SetCloudDocuments(docs);
+    });
+
+    internal Task SaveCloudMaxDocumentLimitAsync() => RunCloudAsync(async (id, ct) =>
+    {
+        if (_cloud is not { } current)
+            return;
+        var limitBytes = Math.Clamp(_cloudMaxDocumentMb, 1, 50) * 1_000_000;
+        var updated = await _account.PutMaxDocumentBytesAsync(id, limitBytes, current.SettingsVersion, ct);
+        ct.ThrowIfCancellationRequested();
+        SetCloudStatus(updated);
+        SetCloudFeedback("LimitSaved");
+    });
+
+    internal Task ManageCloudDocumentPasswordAsync(Window owner, CloudStorageDocumentItemViewModel item) => RunCloudAsync(async (id, ct) =>
+    {
+        string? errorText = null;
+        while (true)
+        {
+            var prompt = await CloudDocumentDialog.ShowManagePasswordAsync(owner, item.Name, item.IsEncrypted, errorText);
+            if (!prompt.Confirmed)
+                return;
+
+            try
+            {
+                var result = await _cloudDocuments.UpdateSecondaryPasswordAsync(
+                    id, item.Summary, prompt.CurrentPassword, prompt.NewPassword, ct);
+                ct.ThrowIfCancellationRequested();
+                SetCloudStatus(result.Storage);
+                var docs = await _cloudDocuments.ListCloudDocumentsAsync(id, projectId: null, ct);
+                ct.ThrowIfCancellationRequested();
+                SetCloudDocuments(docs);
+                SetCloudFeedback("DocPasswordUpdated");
+                return;
+            }
+            catch (CryptographicException) when (!ct.IsCancellationRequested)
+            {
+                errorText = CloudText("DocUnlockFailed");
+            }
+        }
+    });
+
+    internal Task ConvertCloudDocumentToLocalAsync(Window owner, CloudStorageDocumentItemViewModel item) => RunCloudAsync(async (id, ct) =>
+    {
+        string? password = null;
+        string? errorText = null;
+        while (true)
+        {
+            if (item.IsEncrypted)
+            {
+                password = await CloudDocumentDialog.ShowUnlockAsync(owner, item.Name, errorText);
+                if (password is null)
+                    return;
+            }
+
+            try
+            {
+                var (_, storage) = await _cloudDocuments.ConvertCloudToLocalAsync(id, item.Summary, password, ct);
+                ct.ThrowIfCancellationRequested();
+                SetCloudStatus(storage);
+                var docs = await _cloudDocuments.ListCloudDocumentsAsync(id, projectId: null, ct);
+                ct.ThrowIfCancellationRequested();
+                SetCloudDocuments(docs);
+                SetCloudFeedback("DocMovedToLocal");
+                return;
+            }
+            catch (CryptographicException) when (item.IsEncrypted && !ct.IsCancellationRequested)
+            {
+                errorText = CloudText("DocUnlockFailed");
+            }
+        }
+    });
+
+    internal Task DeleteCloudDocumentAsync(Window owner, CloudStorageDocumentItemViewModel item) => RunCloudAsync(async (id, ct) =>
+    {
+        if (!await DesktopPrivacyDialog.ShowAsync(
+                owner,
+                CloudText("DeleteCloud"),
+                Loc.F(StorageLocale + "DeleteDocConfirm", item.Name),
+                CloudText("DeleteCloud")))
+            return;
+
+        var storage = await _cloudDocuments.DeleteCloudDocumentAsync(id, item.Id, item.Summary.Version, ct);
+        ct.ThrowIfCancellationRequested();
+        SetCloudStatus(storage);
+        var docs = await _cloudDocuments.ListCloudDocumentsAsync(id, projectId: null, ct);
+        ct.ThrowIfCancellationRequested();
+        SetCloudDocuments(docs);
+        SetCloudFeedback("DocDeleted");
     });
 
     internal Task SyncWorkloadAsync(bool toCloud) => RunCloudAsync(async (id, ct) =>
@@ -161,7 +284,7 @@ public sealed partial class AccountViewModel
         if (_workloadReview is not { Matches: false } review)
             return;
         var device = await ReadDeviceWorkloadAsync(ct);
-        if (!SameCounts(review.Local, _workloadStore.Effective(id, device)))
+        if (!CloudWorkloadActivity.Matches(review.Local, _workloadStore.Effective(id, device)))
             throw new AccountRequestException("storage_changed");
 
         if (toCloud)
@@ -177,14 +300,14 @@ public sealed partial class AccountViewModel
             var status = await _account.ApplyStorageAsync(id, vault: false, revision, async () =>
             {
                 latestDevice = await ReadDeviceWorkloadAsync(ct).ConfigureAwait(false);
-                if (!SameCounts(review.Local, _workloadStore.Effective(id, latestDevice)))
+                if (!CloudWorkloadActivity.Matches(review.Local, _workloadStore.Effective(id, latestDevice)))
                     throw new AccountRequestException("storage_changed");
                 ct.ThrowIfCancellationRequested();
                 _workloadStore.Restore(id, restored, latestDevice);
             }, ct);
             WorkloadChanged?.Invoke(this, EventArgs.Empty);
             ct.ThrowIfCancellationRequested();
-            _workloadReview = new(restored, latestDevice, status.Workload, status.WorkloadVersion);
+            _workloadReview = new(_workloadStore.Effective(id, latestDevice), latestDevice, status.Workload, status.WorkloadVersion);
             SetCloudStatus(status);
         }
     });
@@ -368,13 +491,15 @@ public sealed partial class AccountViewModel
         {
             if (exception.Code == "invalid_access_token")
                 SetSnapshot(new(AccountState.ReauthenticationRequired));
-            if (exception.Code is "storage_changed" or "api_vault_not_found")
+            if (exception.Code is "storage_changed" or "api_vault_not_found" or "document_not_found")
                 SetCloudStatus(null);
             SetCloudFeedback(exception.Code switch
             {
                 "invalid_access_token" or "storage_account_changed" => "AccountChanged",
-                "storage_changed" or "api_vault_not_found" => "Changed",
+                "storage_changed" or "api_vault_not_found" or "document_not_found" => "Changed",
                 "storage_quota_exceeded" => "QuotaExceeded",
+                "document_size_limit_exceeded" => "DocSizeLimitExceeded",
+                "project_not_found" => "ProjectNotFound",
                 "storage_offline" => "Offline",
                 "rate_limited" => "RateLimited",
                 _ => "RequestFailed"
@@ -403,18 +528,20 @@ public sealed partial class AccountViewModel
     private async Task<CloudWorkloadSnapshot> ReadDeviceWorkloadAsync(CancellationToken ct)
     {
         var summary = await _runtime.GetTranslationActivityAsync(cancellationToken: ct);
-        return new(DateTimeOffset.UtcNow, summary.TotalWords, summary.TotalSegments);
+        return CloudWorkloadActivity.FromDevice(summary);
     }
+
+    internal static string FormatCloudSize(long size) => FormatSize(size);
 
     private static string FormatSize(long size) => size >= 1_000_000
         ? $"{size / 1_000_000d:0.##} MB" : size >= 1000 ? $"{size / 1000d:0.##} KB" : $"{size} B";
 
-    private static bool SameCounts(CloudWorkloadSnapshot left, CloudWorkloadSnapshot? right) =>
-        right is not null && left.WordCount == right.WordCount && left.SegmentCount == right.SegmentCount;
-
     private static string FormatWorkload(CloudWorkloadSnapshot workload, bool includeDate)
     {
-        var stats = Loc.F(StorageLocale + "Counts", workload.WordCount, workload.SegmentCount);
+        var totals = Loc.F(StorageLocale + "Counts", workload.WordCount, workload.SegmentCount);
+        var stats = workload.Days is { } days
+            ? Loc.F(StorageLocale + "WorkloadDays", totals, days.Count)
+            : Loc.F(StorageLocale + "WorkloadTotalsOnly", totals);
         return includeDate ? Loc.F(StorageLocale + "SavedWorkload", stats,
             workload.CapturedAt.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)) : stats;
     }
@@ -434,6 +561,14 @@ public sealed partial class AccountViewModel
     private void SetCloudStatus(CloudStorageStatus? value)
     {
         _cloud = value;
+        if (value is null)
+        {
+            CloudDocuments.Clear();
+        }
+        else
+        {
+            _cloudMaxDocumentMb = Math.Clamp((int)Math.Round(value.MaxDocumentBytes / 1_000_000d), 1, 50);
+        }
         if (value is null || _workloadReview?.Version != value.WorkloadVersion)
             _workloadReview = null;
         if (value is null || _apiReview is { } review && review.Version != value.ApiVaultVersion ||
@@ -441,10 +576,26 @@ public sealed partial class AccountViewModel
             !value.HasApiVault && _apiReview is null)
             ResetApiComparison();
         NotifyCloudStorageDisplay();
+        OnPropertyChanged(nameof(HasCloudStatus));
+        OnPropertyChanged(nameof(ShowCloudMaxDocumentLimit));
         OnPropertyChanged(nameof(HasCloudWorkload));
         OnPropertyChanged(nameof(HasCloudVault));
+        OnPropertyChanged(nameof(HasCloudDocuments));
+        OnPropertyChanged(nameof(ShowEmptyCloudDocuments));
         OnPropertyChanged(nameof(CanDeleteCloudWorkload));
         OnPropertyChanged(nameof(CanDeleteCloudVault));
+        OnPropertyChanged(nameof(CloudMaxDocumentMb));
+        OnPropertyChanged(nameof(CloudMaxDocumentLimitValueText));
+        OnPropertyChanged(nameof(CanSaveMaxDocumentLimit));
+    }
+
+    private void SetCloudDocuments(IReadOnlyList<CloudDocumentSummary> docs)
+    {
+        CloudDocuments.Clear();
+        foreach (var doc in docs.OrderByDescending(d => d.UpdatedAt))
+            CloudDocuments.Add(new CloudStorageDocumentItemViewModel(doc));
+        OnPropertyChanged(nameof(HasCloudDocuments));
+        OnPropertyChanged(nameof(ShowEmptyCloudDocuments));
     }
 
     private void SetCloudFeedback(string? value, bool isError = false)
@@ -459,7 +610,17 @@ public sealed partial class AccountViewModel
     private void NotifyCloudStorageDisplay()
     {
         OnPropertyChanged(nameof(CloudQuotaLabel));
+        OnPropertyChanged(nameof(CloudQuotaBreakdownLabel));
         OnPropertyChanged(nameof(CloudQuotaPercent));
+        OnPropertyChanged(nameof(HasCloudStatus));
+        OnPropertyChanged(nameof(ShowCloudMaxDocumentLimit));
+        OnPropertyChanged(nameof(CloudMaxDocumentMb));
+        OnPropertyChanged(nameof(CloudMaxDocumentLimitValueText));
+        OnPropertyChanged(nameof(CanSaveMaxDocumentLimit));
+        OnPropertyChanged(nameof(HasCloudDocuments));
+        OnPropertyChanged(nameof(ShowEmptyCloudDocuments));
+        foreach (var item in CloudDocuments)
+            item.RefreshLocalization();
         OnPropertyChanged(nameof(CloudWorkloadLabel));
         OnPropertyChanged(nameof(HasWorkloadComparison));
         OnPropertyChanged(nameof(CanRestoreCloudWorkload));
@@ -487,10 +648,34 @@ public sealed partial class AccountViewModel
     private sealed record WorkloadReview(CloudWorkloadSnapshot Local, CloudWorkloadSnapshot Device,
         CloudWorkloadSnapshot? Cloud, string? Version)
     {
-        public bool Matches => SameCounts(Local, Cloud);
+        public bool Matches => CloudWorkloadActivity.Matches(Local, Cloud);
     }
 
     private sealed record ApiSummary(string Endpoint, string Model);
     private sealed record ApiReview(string Fingerprint, ApiSummary? Local, ApiSummary? Cloud,
         byte[]? EncryptedUpload, string? Version, bool? SameKey);
+}
+
+public sealed class CloudStorageDocumentItemViewModel : ViewModelBase
+{
+    public CloudStorageDocumentItemViewModel(CloudDocumentSummary summary)
+    {
+        Summary = summary;
+        SizeText = AccountViewModel.FormatCloudSize(summary.TotalBytes);
+    }
+
+    public CloudDocumentSummary Summary { get; }
+    public string Id => Summary.Id;
+    public string Name => Summary.Name;
+    public string FormatBadge => Summary.Format.ToUpperInvariant();
+    public string LanguagePairText => $"{Summary.SourceLang} → {Summary.TargetLang}";
+    public string ProgressText => $"{Summary.ConfirmedCount}/{Summary.SegmentCount}";
+    public string SizeText { get; }
+    public bool IsEncrypted => Summary.IsEncrypted;
+    public string EncryptedBadgeText => Loc.T("Loc.CloudDocs.BadgeLocked");
+
+    public void RefreshLocalization()
+    {
+        OnPropertyChanged(nameof(EncryptedBadgeText));
+    }
 }

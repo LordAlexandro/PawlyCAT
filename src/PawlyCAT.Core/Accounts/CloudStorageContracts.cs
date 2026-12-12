@@ -1,3 +1,4 @@
+using PawlyCAT.Core.Analytics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -5,8 +6,10 @@ using System.Text.Json;
 namespace PawlyCAT.Core.Accounts;
 
 public sealed record CloudStorageStatus(long QuotaBytes, long UsedBytes, CloudWorkloadSnapshot? Workload, bool HasApiVault,
-    string? WorkloadVersion, string? ApiVaultVersion);
-public sealed record CloudWorkloadSnapshot(DateTimeOffset CapturedAt, long WordCount, long SegmentCount);
+    string? WorkloadVersion, string? ApiVaultVersion, int MaxDocumentBytes = 20_000_000, string? SettingsVersion = null,
+    long DocumentsUsedBytes = 0, int DocumentCount = 0, int ProjectCount = 0, string? ProjectsVersion = null);
+public sealed record CloudWorkloadSnapshot(DateTimeOffset CapturedAt, long WordCount, long SegmentCount,
+    IReadOnlyList<TranslationActivityDailyCount>? Days = null);
 
 public sealed record LlmApiConfiguration(string Endpoint, string Model, string ApiKey)
 {

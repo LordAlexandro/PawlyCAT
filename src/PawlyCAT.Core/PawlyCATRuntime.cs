@@ -20,6 +20,7 @@ public sealed class PawlyCATRuntime
     public CommandRegistry Commands { get; }
     public IEventBus Events { get; }
     internal DocumentStore DocumentStore { get; }
+    internal ProjectStore ProjectStore { get; }
 
     public PawlyCATRuntime(string? databasePath = null, string? tmDatabasePath = null, string? tbDatabasePath = null)
     {
@@ -44,7 +45,8 @@ public sealed class PawlyCATRuntime
         var tbStore = new TbStore(TbDatabasePath);
         var database = new PawlyCATDatabase(DatabasePath, TmDatabasePath, TbDatabasePath);
         DocumentStore = new DocumentStore(database);
-        ProjectCommands.Register(Commands, new ProjectStore(database), Events);
+        ProjectStore = new ProjectStore(database);
+        ProjectCommands.Register(Commands, ProjectStore, Events);
         DocumentCommands.Register(Commands, DocumentStore, Events);
         TmCommands.Register(Commands, new TmStore(database), Events);
         TbCommands.Register(Commands, new TbStore(tbStore, database), Events);

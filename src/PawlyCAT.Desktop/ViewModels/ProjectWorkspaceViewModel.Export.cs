@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Security.Cryptography;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
@@ -92,6 +93,12 @@ public sealed partial class ProjectWorkspaceViewModel
 
         try
         {
+            if (doc.IsCloud)
+            {
+                await RunCloudExportWithPreflightAsync(doc, outputPath);
+                return;
+            }
+
             var preflightResult = await _runtime.Commands.ExecuteAsync<ExportDocumentPreflightInput, ExportDocumentPreflightResult>(
                 ExportPreflightCommandName,
                 new ExportDocumentPreflightInput(doc.Id));
@@ -130,10 +137,14 @@ public sealed partial class ProjectWorkspaceViewModel
         string outputPath,
         int formatLossCount,
         int protectedRiskCount,
-        bool blocked)
+        bool blocked,
+        DocumentItemViewModel? cloudDocument = null,
+        string? cloudPassword = null)
     {
         _pendingExportDocumentId = documentId;
         _pendingExportOutputPath = outputPath;
+        _pendingExportCloudDocument = cloudDocument;
+        _pendingExportCloudPassword = cloudPassword;
         ExportPreflightFormatLossCount = formatLossCount;
         ExportPreflightProtectedRiskCount = protectedRiskCount;
         IsExportPreflightBlocked = blocked;
@@ -150,6 +161,8 @@ public sealed partial class ProjectWorkspaceViewModel
         IsExportPreflightDialogOpen = false;
         _pendingExportDocumentId = null;
         _pendingExportOutputPath = null;
+        _pendingExportCloudDocument = null;
+        _pendingExportCloudPassword = null;
     }
 
     [RelayCommand]
@@ -173,6 +186,8 @@ public sealed partial class ProjectWorkspaceViewModel
 
         var docId = _pendingExportDocumentId;
         var outputPath = _pendingExportOutputPath;
+        var cloudDoc = _pendingExportCloudDocument;
+        var cloudPassword = _pendingExportCloudPassword;
         CancelExportPreflight();
 
         IsBusyFileOperation = true;
@@ -180,11 +195,92 @@ public sealed partial class ProjectWorkspaceViewModel
         StatusMessage = null;
         try
         {
-            await ExecuteDocumentExportCoreAsync(docId, outputPath, allowFormatLoss: true);
+            if (cloudDoc is not null)
+                await ExecuteCloudDocumentExportCoreAsync(cloudDoc, outputPath, allowFormatLoss: true, cloudPassword);
+            else
+                await ExecuteDocumentExportCoreAsync(docId, outputPath, allowFormatLoss: true);
         }
         finally
         {
             IsBusyFileOperation = false;
+        }
+    }
+
+    private async Task RunCloudExportWithPreflightAsync(DocumentItemViewModel doc, string outputPath)
+    {
+        if (ActiveAccountId is not { } accountId || _cloudDocuments is null || doc.CloudSummary is not { } summary)
+        {
+            ErrorMessage = Loc.T("Loc.CloudStorage.Offline");
+            return;
+        }
+
+        string? unlockError = null;
+        try
+        {
+            while (true)
+            {
+                string? password = null;
+                if (summary.IsEncrypted)
+                {
+                    password = await ResolveCloudPasswordAsync(doc, unlockError);
+                    if (password is null || _disposed)
+                        return;
+                }
+
+                try
+                {
+                    var preflight = await _cloudDocuments.PreflightCloudExportAsync(accountId, summary, password, CancellationToken.None);
+                    if (preflight.ProtectedContentRiskCount > 0)
+                    {
+                        OpenExportPreflightDialog(doc.Id, outputPath, preflight.FormatLossCount, preflight.ProtectedContentRiskCount,
+                            blocked: true, cloudDocument: doc, cloudPassword: password);
+                        return;
+                    }
+
+                    if (preflight.FormatLossCount > 0)
+                    {
+                        OpenExportPreflightDialog(doc.Id, outputPath, preflight.FormatLossCount, 0,
+                            blocked: false, cloudDocument: doc, cloudPassword: password);
+                        return;
+                    }
+
+                    await ExecuteCloudDocumentExportCoreAsync(doc, outputPath, allowFormatLoss: false, password);
+                    return;
+                }
+                catch (CryptographicException) when (summary.IsEncrypted)
+                {
+                    _cloudPasswords.Remove(doc.Id);
+                    unlockError = Loc.T("Loc.CloudStorage.DocUnlockFailed");
+                }
+            }
+        }
+        catch (Exception ex) when (IsCloudOperationException(ex))
+        {
+            ErrorMessage = FormatCloudError(ex);
+        }
+    }
+
+    private async Task ExecuteCloudDocumentExportCoreAsync(
+        DocumentItemViewModel doc,
+        string outputPath,
+        bool allowFormatLoss,
+        string? password)
+    {
+        if (ActiveAccountId is not { } accountId || _cloudDocuments is null || doc.CloudSummary is not { } summary)
+        {
+            ErrorMessage = Loc.T("Loc.CloudStorage.Offline");
+            return;
+        }
+
+        try
+        {
+            var result = await _cloudDocuments.ExportCloudDocumentAsync(
+                accountId, summary, outputPath, allowFormatLoss, password, CancellationToken.None);
+            StatusMessage = Loc.F("Loc.Workspace.ExportSuccessFormat", result.OutputPath, result.ExportedSegmentCount);
+        }
+        catch (Exception ex) when (IsCloudOperationException(ex))
+        {
+            ErrorMessage = FormatCloudError(ex);
         }
     }
 

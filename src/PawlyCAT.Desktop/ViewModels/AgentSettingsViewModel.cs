@@ -8,6 +8,7 @@ using System.Text.Json;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PawlyCAT.Core;
 using PawlyCAT.Desktop.Localization;
 
 namespace PawlyCAT.Desktop.ViewModels;
@@ -623,17 +624,18 @@ public sealed partial class AgentSettingsViewModel : ViewModelBase, IDisposable
 
         try
         {
+            using var network = ClientNetworkAccess.BeginRequest(linkedCts.Token);
             using var request = new HttpRequestMessage(HttpMethod.Get, endpointUri);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             if (!string.IsNullOrWhiteSpace(apiKey))
                 request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey);
 
             using var response = await SharedHttpClient
-                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, linkedCts.Token)
+                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, network.Token)
                 .ConfigureAwait(true);
 
             var responseBody = await response.Content
-                .ReadAsStringAsync(linkedCts.Token)
+                .ReadAsStringAsync(network.Token)
                 .ConfigureAwait(true);
 
             if (!response.IsSuccessStatusCode)

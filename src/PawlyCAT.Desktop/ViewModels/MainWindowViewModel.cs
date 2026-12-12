@@ -5,6 +5,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PawlyCAT.Core;
+using PawlyCAT.Core.Accounts;
 using PawlyCAT.Core.Projects;
 using PawlyCAT.Desktop.Localization;
 using PawlyCAT.Desktop.Services;
@@ -24,6 +25,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 {
     private readonly PawlyCATRuntime _runtime;
     private readonly DesktopSettingsService _settingsService;
+    private readonly ProjectCloudSyncService _projectSync;
+    private readonly CloudDocumentService _cloudDocuments;
     private readonly IDisposable _projectDeletedSubscription;
     private readonly List<string> _tabActivationHistory = [];
     private readonly Dictionary<string, WorkspaceWindow> _standaloneWindows = [];
@@ -95,8 +98,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         _runtime = runtime;
         _settingsService = settingsService ?? new DesktopSettingsService(runtime.DatabasePath);
         var dataDirectory = Path.GetDirectoryName(runtime.DatabasePath)!;
-        var account = new AccountViewModel(DesktopAccountSessionStore.CreateService(dataDirectory), _settingsService, runtime);
-        Home = new HomeViewModel(runtime, OpenWorkspace, CheckProjectDeleteBlocked, _settingsService, account);
+        var accountService = DesktopAccountSessionStore.CreateService(dataDirectory);
+        _projectSync = new ProjectCloudSyncService(runtime, accountService);
+        _cloudDocuments = new CloudDocumentService(runtime, accountService);
+        var accountViewModel = new AccountViewModel(accountService, _settingsService, runtime, _cloudDocuments);
+        Home = new HomeViewModel(runtime, OpenWorkspace, CheckProjectDeleteBlocked, _settingsService, accountViewModel, _projectSync);
         TmManager = new TmManagerViewModel(runtime);
         TbManager = new TbManagerViewModel(runtime);
         AgentSettings = new AgentSettingsViewModel(
@@ -111,8 +117,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         GlobalAgentChat = new GlobalAgentChatViewModel(
             _settingsService,
             modelConfig: AgentSettings);
-        Settings = new SettingsViewModel(_settingsService, OnEditorWindowModeChanged, account,
+        Settings = new SettingsViewModel(_settingsService, OnEditorWindowModeChanged,
+            accountViewModel,
             new UpdateViewModel(DesktopUpdateStartup.CreateService(dataDirectory), _settingsService));
+        Settings.Account.PropertyChanged += OnAccountSyncStatePropertyChanged;
+        Settings.Updates.NetworkModeChanged += Settings.Account.ApplyNetworkMode;
+        UpdateProjectCloudSyncState();
         _currentViewModel = Home;
 
         SidebarItems =
@@ -383,7 +393,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             _runtime,
             BackToHome,
             _settingsService,
-            onOpenAgentSettings: OpenAgentSettingsFromWorkspace)
+            onOpenAgentSettings: OpenAgentSettingsFromWorkspace,
+            account: Settings.Account,
+            cloudDocuments: _cloudDocuments)
         {
             IsStandaloneWindow = Settings.IsStandaloneMode
         };
@@ -573,10 +585,30 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private void UpdateProjectTabSelectionState(OpenProjectTabViewModel? selectedTab) { foreach (var tab in OpenProjectTabs) tab.IsSelected = selectedTab is not null && ReferenceEquals(tab, selectedTab); }
     private void RunOnUiThread(Action action) { if (_disposed) return; if (Dispatcher.UIThread.CheckAccess()) action(); else Dispatcher.UIThread.Post(action); }
 
+    private void OnAccountSyncStatePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(AccountViewModel.IsOnline) or nameof(AccountViewModel.ProfileId))
+            UpdateProjectCloudSyncState();
+    }
+
+    private void UpdateProjectCloudSyncState()
+    {
+        if (_disposed)
+            return;
+
+        if (Settings.Account.IsOnline && Settings.Account.ProfileId is { Length: > 0 } accountId)
+            _projectSync.Start(accountId);
+        else
+            _projectSync.Stop();
+    }
+
     public void Dispose()
     {
         if (_disposed) return;
         _disposed = true;
+        Settings.Account.PropertyChanged -= OnAccountSyncStatePropertyChanged;
+        Settings.Updates.NetworkModeChanged -= Settings.Account.ApplyNetworkMode;
+        _projectSync.Dispose();
         LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
         _projectDeletedSubscription.Dispose();
         _migratingWindows = true;

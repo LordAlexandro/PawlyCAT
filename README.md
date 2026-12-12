@@ -22,7 +22,7 @@ PawlyCAT 帮你把文档、翻译记忆和术语库放在同一个工作台里�
 
 ## 官网服务
 
-官网提供 Windows 安装包和入门指南。登录账号后可使用 10 MB 云空间保存翻译工作量，并在网页或桌面端管理客户端加密的模型 API 凭证。[管理我的账号](https://pawlycat.top/account.html)
+官网提供 Windows 安装包和入门指南。登录后可使用 50 MB 云空间保存云文档、翻译工作量和加密的模型 API 配置。云文档默认明文保存，可选用二级密码加密正文。账号与云文档涉及跨境处理，登录前请阅读[服务条款](https://pawlycat.top/terms.html)和[隐私政策](https://pawlycat.top/privacy.html)。本地翻译无需账号，可在版本更新设置中开启离线模式。[管理我的账号](https://pawlycat.top/account.html)
 
 ## 从源码运行
 

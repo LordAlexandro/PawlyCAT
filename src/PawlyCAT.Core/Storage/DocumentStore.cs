@@ -112,7 +112,7 @@ internal sealed partial class DocumentStore(PawlyCATDatabase database)
         return documents;
     }
 
-    public async Task<DocumentDeletedEvent> DeleteAsync(string documentId, CancellationToken token)
+    public async Task<DocumentDeletedEvent> DeleteAsync(string documentId, CancellationToken token, DateTimeOffset? expectedUpdatedAt = null)
     {
         using var connection = await database.OpenAsync(token).ConfigureAwait(false);
         using var transaction = connection.BeginTransaction();
@@ -120,9 +120,12 @@ internal sealed partial class DocumentStore(PawlyCATDatabase database)
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "DELETE FROM documents WHERE id = $id RETURNING project_id;";
+            command.CommandText = "DELETE FROM documents WHERE id = $id AND ($updated IS NULL OR updated_at = $updated) RETURNING project_id;";
             command.Parameters.AddWithValue("$id", documentId);
-            projectId = (string?)await command.ExecuteScalarAsync(token).ConfigureAwait(false) ?? throw NotFound("document", documentId);
+            command.Parameters.AddWithValue("$updated", expectedUpdatedAt is { } at ? CloudTimestamp(at) : DBNull.Value);
+            projectId = (string?)await command.ExecuteScalarAsync(token).ConfigureAwait(false)
+                ?? throw (expectedUpdatedAt is null ? NotFound("document", documentId)
+                    : new CommandException("storage_changed", "The local document changed during upload."));
         }
         await TouchProject(connection, transaction, projectId, PawlyCATDatabase.Timestamp(), token).ConfigureAwait(false);
         transaction.Commit();
@@ -207,10 +210,19 @@ internal sealed partial class DocumentStore(PawlyCATDatabase database)
             await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
         }
         await TouchProject(connection, transaction, segment.ProjectId, now, token).ConfigureAwait(false);
+        var tmEntries = confirm ? await SyncSegmentTmAsync(connection, transaction, segment, token).ConfigureAwait(false) : [];
+        token.ThrowIfCancellationRequested();
+        transaction.Commit();
+        return new(segment, tmEntries);
+    }
+
+    private static async Task<IReadOnlyList<TmEntryDto>> SyncSegmentTmAsync(SqliteConnection connection,
+        SqliteTransaction transaction, SegmentDto segment, CancellationToken token)
+    {
         var tmEntries = new List<TmEntryDto>();
         var tmSource = segment.HasTags ? TmMatcher.PlainText(segment.SourceText) : segment.SourceText;
         var tmTarget = segment.HasTags ? TmMatcher.PlainText(segment.TargetText) : segment.TargetText;
-        if (confirm && !string.IsNullOrWhiteSpace(tmSource) && !string.IsNullOrEmpty(tmTarget))
+        if (!string.IsNullOrWhiteSpace(tmSource) && !string.IsNullOrEmpty(tmTarget))
         {
             string sourceLang;
             string targetLang;
@@ -237,9 +249,7 @@ internal sealed partial class DocumentStore(PawlyCATDatabase database)
                 tmEntries.Add(await TmStore.UpsertAsync(connection, transaction,
                     new(sourceLang, targetLang, tmSource, tmTarget, "segment.confirm", segment.ProjectId, libraryId), token).ConfigureAwait(false));
         }
-        token.ThrowIfCancellationRequested();
-        transaction.Commit();
-        return new(segment, tmEntries);
+        return tmEntries;
     }
 
     public async Task<ExportDocumentPreflightResult> ExportPreflightAsync(string documentId, CancellationToken token)
@@ -305,17 +315,23 @@ internal sealed partial class DocumentStore(PawlyCATDatabase database)
         await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
     }
 
-    private static ExportDocumentPreflightResult Preflight(DocumentExportContext snapshot, CancellationToken token) =>
+    internal static ExportDocumentPreflightResult Preflight(DocumentExportContext snapshot, CancellationToken token) =>
         DocumentCodecRegistry.Resolve(snapshot.Format).Preflight(snapshot, token);
 
     public async Task<ExportDocumentResult> ExportAsync(string documentId, string outputPath, CancellationToken token, bool txtOnly = false, bool allowFormatLoss = false)
+    {
+        var snapshot = await ReadExportSnapshot(documentId, txtOnly, token).ConfigureAwait(false);
+        return await ExportSnapshotAsync(documentId, outputPath, snapshot, allowFormatLoss, token).ConfigureAwait(false);
+    }
+
+    internal async Task<ExportDocumentResult> ExportSnapshotAsync(string documentId, string outputPath,
+        DocumentExportContext snapshot, bool allowFormatLoss, CancellationToken token)
     {
         var path = FullPath(outputPath);
         if (new[] { database.FilePath, database.TmFilePath, database.TbFilePath }.Any(file =>
             new[] { file, file + "-wal", file + "-shm", file + "-journal" }.Any(protectedPath =>
                 string.Equals(path, protectedPath, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))))
             throw new CommandException("validation_error", "The export path must not overwrite the PawlyCAT database.");
-        var snapshot = await ReadExportSnapshot(documentId, txtOnly, token).ConfigureAwait(false);
         var codec = DocumentCodecRegistry.Resolve(snapshot.Format);
         var risks = codec.Preflight(snapshot, token);
         if (risks.ProtectedContentRiskCount > 0 && allowFormatLoss)

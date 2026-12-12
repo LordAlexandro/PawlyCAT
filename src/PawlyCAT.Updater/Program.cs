@@ -27,11 +27,11 @@ try
         return 0;
     }
     if (args is ["--publish-macos-feed", var macImage, var macOutput, var macRoot, var macKeys,
-        var macPublisher, var macRuntime, var macVersion, var macRevision, var macSequence])
+        var macPublisher, var macRuntime, var macVersion, var macRevision, var macSequence, var targetApp, .. var bases])
     {
         FeedPublisher.PublishMac(macImage, macOutput, macRoot, macKeys, macPublisher,
             new MacUpdateBuild(macVersion, macRuntime, int.Parse(macRevision, System.Globalization.CultureInfo.InvariantCulture),
-                long.Parse(macSequence, System.Globalization.CultureInfo.InvariantCulture)));
+                long.Parse(macSequence, System.Globalization.CultureInfo.InvariantCulture)), targetApp, bases);
         return 0;
     }
     if (args.Length >= 7 && args[0] == "--publish-feed")
@@ -39,6 +39,7 @@ try
         string? installer = null;
         string? notes = null;
         string? signedKeys = null;
+        string? minimumSupportedVersion = null;
         for (var i = 7; i < args.Length; i += 2)
         {
             if (i + 1 == args.Length)
@@ -54,12 +55,15 @@ try
                 case "--signed-keys" when signedKeys is null:
                     signedKeys = args[i + 1];
                     break;
+                case "--minimum-supported-version" when minimumSupportedVersion is null:
+                    minimumSupportedVersion = args[i + 1];
+                    break;
                 default:
                     throw new ArgumentException($"Unexpected feed option {args[i]}.");
             }
         }
         FeedPublisher.Publish(args[1], args[2], args[3], args[4], long.Parse(args[5]), long.Parse(args[6]),
-            installer, notes, signedKeys);
+            installer, notes, signedKeys, minimumSupportedVersion);
         return 0;
     }
     if (args.Length >= 4 && args[0] == "--verify-feed")
@@ -79,7 +83,7 @@ try
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
         {
             keyDirectory.Sequence, keysDigest, publisherId = manifest.KeyId, activePublisherId = keyDirectory.Keys[0].Id,
-            verified.ReleaseSequence, verified.Version, releaseDigest, verified.Files, verified.Installer
+            verified.ReleaseSequence, verified.Version, verified.RuntimeVersion, verified.RuntimeFiles, verified.MinUpdaterVersion, releaseDigest, verified.Files, verified.Installer
         }, UpdateProtocol.Json));
         return 0;
     }

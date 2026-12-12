@@ -2,6 +2,14 @@ namespace PawlyCAT.Core.Accounts;
 
 public sealed partial class AccountService
 {
+    public Task<AccountCapabilities> GetCapabilitiesAsync(CancellationToken ct) => Client.GetCapabilitiesAsync(ct);
+
+    public Task RequestEmailBindingCodeAsync(string accountId, string email, CancellationToken ct) =>
+        RunStorageAsync(accountId, (token, cancel) => Client.RequestEmailBindingCodeAsync(email, token, cancel), ct);
+
+    public Task ConfirmEmailBindingAsync(string accountId, string email, string emailCode, CancellationToken ct) =>
+        RunStorageAsync(accountId, (token, cancel) => Client.ConfirmEmailBindingAsync(email, emailCode, token, cancel), ct);
+
     public Task<CloudStorageStatus> ReadStorageAsync(string accountId, CancellationToken ct) =>
         RunStorageAsync(accountId, Client.ReadStorageAsync, ct);
 

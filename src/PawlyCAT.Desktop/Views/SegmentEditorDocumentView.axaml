@@ -30,16 +30,49 @@
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto"
                       ColumnSpacing="8"
                       VerticalAlignment="Center">
-                    <Border Grid.Column="0"
-                            Classes="pawly-pill"
-                            VerticalAlignment="Center"
-                            IsVisible="{Binding Workspace.HasSelectedDocument}">
-                        <TextBlock Text="{Binding Workspace.CurrentDocumentFormatBadge}"
-                                   FontFamily="{StaticResource PawlyMonoFontFamily}"
-                                   FontSize="10.5"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource PawlyAccentBrush}" />
-                    </Border>
+                    <StackPanel Grid.Column="0"
+                                Orientation="Horizontal"
+                                Spacing="5"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding Workspace.HasSelectedDocument}">
+                        <Border Classes="pawly-pill" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Workspace.CurrentDocumentFormatBadge}"
+                                       FontFamily="{StaticResource PawlyMonoFontFamily}"
+                                       FontSize="10.5"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource PawlyAccentBrush}" />
+                        </Border>
+                        <Border Classes="pawly-pill"
+                                Padding="6,2"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding Workspace.IsCurrentDocumentCloud}">
+                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <PathIcon Width="11"
+                                          Height="11"
+                                          Foreground="{DynamicResource PawlyAccentBrush}"
+                                          Data="{DynamicResource PawlyIconCloud}" />
+                                <TextBlock Text="{DynamicResource Loc.CloudDocs.BadgeCloud}"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyAccentBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="pawly-amber-pill"
+                                Padding="6,2"
+                                VerticalAlignment="Center"
+                                IsVisible="{Binding Workspace.IsCurrentDocumentEncrypted}">
+                            <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                <PathIcon Width="10"
+                                          Height="10"
+                                          Foreground="{DynamicResource PawlyWarningBrush}"
+                                          Data="{DynamicResource PawlyIconLock}" />
+                                <TextBlock Text="{DynamicResource Loc.CloudDocs.BadgeLocked}"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource PawlyWarningBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
 
                     <TextBlock Grid.Column="1"
                                Text="{Binding Workspace.CurrentDocumentTitle}"

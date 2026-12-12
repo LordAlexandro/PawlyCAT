@@ -4,6 +4,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using PawlyCAT.Core;
+using PawlyCAT.Core.Accounts;
 using PawlyCAT.Core.Analytics;
 using PawlyCAT.Core.Documents;
 using PawlyCAT.Core.Projects;
@@ -20,7 +21,7 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
     private readonly PawlyCATRuntime _runtime;
     private readonly DesktopSettingsService? _settingsService;
     private readonly AccountViewModel? _account;
-    private long? _restoredTotalWords;
+    private readonly ProjectCloudSyncService? _projectSync;
     private readonly Action<ProjectDto> _onProjectOpened;
     private readonly Func<string, string?>? _checkDeleteProjectBlocked;
     private readonly List<ProjectDto> _allProjects = [];
@@ -85,6 +86,9 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private long _totalAssetEntryCount;
 
+    private TranslationActivitySummaryDto? _deviceActivitySummary;
+    private bool _usesLegacySyncedTotals;
+
     [ObservableProperty]
     private TranslationActivitySummaryDto _activitySummary = TranslationActivityAggregator.Build([], 53);
 
@@ -109,6 +113,20 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     private string _todayDateStamp = string.Empty;
 
+    [ObservableProperty]
+    private bool _isCloudProjectSyncing;
+
+    [ObservableProperty]
+    private bool _hasCloudProjectSyncError;
+
+    public bool ShowCloudProjectSync => _account is { IsOnline: true } && _projectSync is not null;
+
+    public string CloudProjectSyncStatusText => IsCloudProjectSyncing
+        ? Loc.T("Loc.CloudProjects.Syncing")
+        : HasCloudProjectSyncError
+            ? Loc.T("Loc.CloudProjects.SyncFailed")
+            : Loc.T("Loc.CloudProjects.Synced");
+
     public string DisplayUserName
     {
         get
@@ -130,9 +148,9 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
     public bool IsWeeklyMode => HeatmapMode == TranslationHeatmapMode.Weekly;
     public bool IsCumulativeMode => HeatmapMode == TranslationHeatmapMode.Cumulative;
 
-    public string TotalWordsDisplay => FormatCompactUnits(_restoredTotalWords ?? ActivitySummary.TotalWords);
-    public string TotalWordsTooltip => _restoredTotalWords is long words
-        ? Loc.F("Loc.Home.Kpi.SyncedWordsTooltipFormat", words.ToString("N0", CultureInfo.CurrentUICulture))
+    public string TotalWordsDisplay => FormatCompactUnits(ActivitySummary.TotalWords);
+    public string TotalWordsTooltip => _usesLegacySyncedTotals
+        ? Loc.F("Loc.Home.Kpi.SyncedWordsTooltipFormat", ActivitySummary.TotalWords.ToString("N0", CultureInfo.CurrentUICulture))
         : Loc.F("Loc.Home.Kpi.TotalWordsTooltipFormat",
             ActivitySummary.TotalWords.ToString("N0", CultureInfo.CurrentUICulture), ActivitySummary.ActiveDays);
     public string PeakDayWordsDisplay => FormatCompactUnits(ActivitySummary.PeakDayWords);
@@ -154,7 +172,7 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
         : Loc.F("Loc.Home.Heatmap.ContinueChipFormat", LatestProject.Name);
     public string ActivityFooterText => !string.IsNullOrWhiteSpace(HoveredActivityDetail)
         ? HoveredActivityDetail!
-        : Loc.F(_restoredTotalWords.HasValue ? "Loc.Home.Heatmap.DeviceSummaryFormat" : "Loc.Home.Heatmap.IdleSummaryFormat",
+        : Loc.F(_usesLegacySyncedTotals ? "Loc.Home.Heatmap.DeviceSummaryFormat" : "Loc.Home.Heatmap.IdleSummaryFormat",
             ActivitySummary.ActiveDays,
             ActivitySummary.WindowWords.ToString("N0", CultureInfo.CurrentUICulture));
 
@@ -189,13 +207,13 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
         Action<ProjectDto> onProjectOpened,
         Func<string, string?>? checkDeleteProjectBlocked = null,
         DesktopSettingsService? settingsService = null,
-        AccountViewModel? account = null)
+        AccountViewModel? account = null,
+        ProjectCloudSyncService? projectSync = null)
     {
         _runtime = runtime;
         _settingsService = settingsService ?? DesktopSettingsService.Shared;
         _account = account;
-        if (_account is not null)
-            _account.WorkloadChanged += OnAccountWorkloadChanged;
+        _projectSync = projectSync;
         _onProjectOpened = onProjectOpened;
         _checkDeleteProjectBlocked = checkDeleteProjectBlocked;
         CreateWizard = new CreateProjectWizardViewModel(runtime, OnProjectCreatedFromWizardAsync, _settingsService);
@@ -212,8 +230,23 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
             _settingsService.EffectiveUserNameChanged += OnEffectiveUserNameChanged;
         }
 
+        if (_account is not null)
+        {
+            _account.PropertyChanged += OnAccountPropertyChanged;
+            _account.WorkloadChanged += OnAccountWorkloadChanged;
+        }
+
+        if (_projectSync is not null)
+        {
+            _projectSync.SyncStateChanged += OnProjectSyncStateChanged;
+        }
+
         _subscriptions.Add(_runtime.Events.Subscribe<ProjectCreatedEvent>(evt =>
-            RunOnUiThread(() => UpsertProject(evt.Project))));
+            RunOnUiThread(() =>
+            {
+                UpsertProject(evt.Project);
+                _ = RefreshProjectStatsAsync(evt.Project.Id);
+            })));
         _subscriptions.Add(_runtime.Events.Subscribe<ProjectOpenedEvent>(evt =>
             RunOnUiThread(() => UpsertProject(evt.Project))));
         _subscriptions.Add(_runtime.Events.Subscribe<ProjectSettingsUpdatedEvent>(evt =>
@@ -275,6 +308,7 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
             OnPropertyChanged(nameof(AssetsBreakdownTooltip));
             OnPropertyChanged(nameof(DeleteDialogBody));
             OnPropertyChanged(nameof(ProjectCountSummary));
+            OnPropertyChanged(nameof(CloudProjectSyncStatusText));
             LatestProject?.RefreshLocalization();
             foreach (var card in FilteredProjects)
                 card.RefreshLocalization();
@@ -333,33 +367,45 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(AssetsBreakdownTooltip));
     }
 
-    partial void OnActivitySummaryChanged(TranslationActivitySummaryDto value)
-    {
-        ReadRestoredWorkload();
-        NotifyActivityProperties();
-    }
+    private void OnAccountWorkloadChanged(object? sender, EventArgs e) =>
+        RunOnUiThread(ApplyEffectiveActivity);
 
-    private void OnAccountWorkloadChanged(object? sender, EventArgs e) => RunOnUiThread(() =>
+    private void ApplyEffectiveActivity()
     {
-        ReadRestoredWorkload();
-        NotifyActivityProperties();
-    });
+        if (_disposed || _deviceActivitySummary is not { } device)
+            return;
 
-    private void ReadRestoredWorkload()
-    {
-        _restoredTotalWords = null;
+        var summary = device;
+        var usesLegacySyncedTotals = false;
         try
         {
-            var words = _account?.GetEffectiveWorkloadWords(ActivitySummary);
-            if (words != ActivitySummary.TotalWords)
-                _restoredTotalWords = words;
+            if (_account?.GetEffectiveWorkload(device) is { } effective)
+            {
+                summary = CloudWorkloadActivity.Render(effective, device);
+                usesLegacySyncedTotals = effective.Days is null;
+            }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or
             InvalidDataException or System.Text.Json.JsonException or OverflowException)
         {
-            // The device's statistics remain available if a restored copy cannot be read.
+            // Keep the device statistics available if the restored copy cannot be read.
+        }
+
+        var legacyStatusChanged = _usesLegacySyncedTotals != usesLegacySyncedTotals;
+        _usesLegacySyncedTotals = usesLegacySyncedTotals;
+        if (!Equals(ActivitySummary, summary))
+        {
+            ActivitySummary = summary;
+            HoveredActivityDetail = null;
+        }
+        else if (legacyStatusChanged)
+        {
+            NotifyActivityProperties();
         }
     }
+
+    partial void OnActivitySummaryChanged(TranslationActivitySummaryDto value)
+        => NotifyActivityProperties();
 
     partial void OnHeatmapModeChanged(TranslationHeatmapMode value)
     {
@@ -370,6 +416,55 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
 
     partial void OnHoveredActivityDetailChanged(string? value)
         => OnPropertyChanged(nameof(ActivityFooterText));
+
+    partial void OnIsCloudProjectSyncingChanged(bool value)
+        => OnPropertyChanged(nameof(CloudProjectSyncStatusText));
+
+    partial void OnHasCloudProjectSyncErrorChanged(bool value)
+        => OnPropertyChanged(nameof(CloudProjectSyncStatusText));
+
+    [RelayCommand]
+    private async Task SyncCloudProjectsAsync()
+    {
+        if (_projectSync is null || !ShowCloudProjectSync || IsCloudProjectSyncing || _disposed)
+            return;
+
+        try
+        {
+            await _projectSync.SyncNowAsync();
+        }
+        catch (Exception)
+        {
+            // SyncStateChanged reports sync failure cleanly to the indicator.
+        }
+    }
+
+    private void OnAccountPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(AccountViewModel.IsOnline) or nameof(AccountViewModel.HasProfile))
+        {
+            RunOnUiThread(() =>
+            {
+                if (!ShowCloudProjectSync)
+                {
+                    IsCloudProjectSyncing = false;
+                    HasCloudProjectSyncError = false;
+                }
+                OnPropertyChanged(nameof(ShowCloudProjectSync));
+                OnPropertyChanged(nameof(CloudProjectSyncStatusText));
+            });
+        }
+    }
+
+    private void OnProjectSyncStateChanged(object? sender, ProjectSyncStateChangedEventArgs e)
+    {
+        RunOnUiThread(() =>
+        {
+            IsCloudProjectSyncing = e.IsSyncing;
+            HasCloudProjectSyncError = !string.IsNullOrEmpty(e.LastError);
+            OnPropertyChanged(nameof(CloudProjectSyncStatusText));
+        });
+    }
 
     [RelayCommand]
     private void SetDailyMode() => HeatmapMode = TranslationHeatmapMode.Daily;
@@ -503,7 +598,11 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
             var summary = await _runtime.GetTranslationActivityAsync(53);
             if (!_disposed)
             {
-                RunOnUiThread(() => ActivitySummary = summary);
+                RunOnUiThread(() =>
+                {
+                    _deviceActivitySummary = summary;
+                    ApplyEffectiveActivity();
+                });
             }
         }
         catch
@@ -965,7 +1064,14 @@ public sealed partial class HomeViewModel : ViewModelBase, IDisposable
             _settingsService.EffectiveUserNameChanged -= OnEffectiveUserNameChanged;
         }
         if (_account is not null)
+        {
+            _account.PropertyChanged -= OnAccountPropertyChanged;
             _account.WorkloadChanged -= OnAccountWorkloadChanged;
+        }
+        if (_projectSync is not null)
+        {
+            _projectSync.SyncStateChanged -= OnProjectSyncStateChanged;
+        }
         LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
         foreach (var subscription in _subscriptions)
         {

@@ -5,6 +5,8 @@ public sealed record TranslationActivityRecord(
     int WordCount,
     string Status);
 
+public sealed record TranslationActivityDailyCount(DateOnly Date, long WordCount, int SegmentCount);
+
 public sealed record TranslationActivityDayDto(
     DateOnly Date,
     long WordCount,
@@ -46,11 +48,8 @@ public static class TranslationActivityAggregator
     {
         ArgumentNullException.ThrowIfNull(records);
 
-        var clampedWeeks = Math.Clamp(weeks, 4, 104);
         var tz = timeZone ?? TimeZoneInfo.Local;
         var today = todayLocal ?? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, tz).DateTime);
-        var endWeekStart = today.AddDays(-(int)today.DayOfWeek);
-        var windowStart = endWeekStart.AddDays(-7 * (clampedWeeks - 1));
 
         var dailyWords = new Dictionary<DateOnly, long>();
         var dailySegments = new Dictionary<DateOnly, int>();
@@ -69,6 +68,26 @@ public static class TranslationActivityAggregator
             dailySegments[localDate] = dailySegments.GetValueOrDefault(localDate) + 1;
         }
 
+        return BuildSummary(dailyWords, dailySegments, totalWords, totalSegments, weeks, today, undatedWords: 0);
+    }
+
+    public static TranslationActivitySummaryDto BuildFromDailyCounts(
+        IReadOnlyList<TranslationActivityDailyCount> days, long totalWords, long totalSegments,
+        int weeks, DateOnly today)
+    {
+        var dailyWords = days.ToDictionary(day => day.Date, day => day.WordCount);
+        var dailySegments = days.ToDictionary(day => day.Date, day => day.SegmentCount);
+        var undatedWords = checked(totalWords - dailyWords.Values.Sum());
+        return BuildSummary(dailyWords, dailySegments, totalWords, totalSegments, weeks, today, undatedWords);
+    }
+
+    private static TranslationActivitySummaryDto BuildSummary(
+        Dictionary<DateOnly, long> dailyWords, Dictionary<DateOnly, int> dailySegments,
+        long totalWords, long totalSegments, int weeks, DateOnly today, long undatedWords)
+    {
+        var clampedWeeks = Math.Clamp(weeks, 4, 104);
+        var endWeekStart = today.AddDays(-(int)today.DayOfWeek);
+        var windowStart = endWeekStart.AddDays(-7 * (clampedWeeks - 1));
         long peakDayWords = 0;
         DateOnly? peakDayDate = null;
         var activeDates = dailyWords
@@ -91,7 +110,7 @@ public static class TranslationActivityAggregator
         var currentStreakDays = ComputeCurrentStreak(dailyWords, today);
 
         long windowWords = 0;
-        long priorWords = 0;
+        var priorWords = undatedWords;
 
         foreach (var (date, words) in dailyWords)
         {

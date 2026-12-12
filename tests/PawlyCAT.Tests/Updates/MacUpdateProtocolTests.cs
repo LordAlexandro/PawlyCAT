@@ -55,6 +55,28 @@ public sealed class MacUpdateProtocolTests
         Assert.Throws<InvalidDataException>(() => Verify(invalid, "osx-arm64"));
     }
 
+    [Fact]
+    public void SelectsOnlyTheExactBaselineAndRejectsInvalidPatches()
+    {
+        var installed = new MacUpdateBuild("2.0.1-preview.18", "osx-arm64", 4, 1);
+        var hash = new string('b', 64);
+        var patch = new UpdateInstaller($"deltas/{hash}.pcdelta", hash, 100);
+        var delta = new MacDelta(installed, patch);
+        var manifest = Verify(Release with { Deltas = [delta] }, installed.RuntimeId);
+        Assert.Equal(patch, MacUpdateProtocol.SelectPatch(manifest, installed));
+        Assert.Null(MacUpdateProtocol.SelectPatch(manifest, installed with { Revision = 2 }));
+        Assert.Null(MacUpdateProtocol.SelectPatch(Release, installed));
+        foreach (var bad in new[] {
+            delta with { From = installed with { RuntimeId = "osx-x64" } },
+            delta with { From = installed with { Revision = 6 } },
+            delta with { Patch = patch with { Path = "deltas/../update.pcdelta" } },
+            delta with { Patch = patch with { Size = Release.Installer.Size } },
+            delta with { Patch = patch with { Size = 0 } }
+        })
+            Assert.Throws<InvalidDataException>(() => Verify(Release with { Deltas = [bad] }, installed.RuntimeId));
+        Assert.Throws<InvalidDataException>(() => Verify(Release with { Deltas = [delta, delta] }, installed.RuntimeId));
+    }
+
     private static MacUpdateManifest Verify(MacUpdateManifest manifest, string runtimeId)
     {
         using var root = ECDsa.Create(ECCurve.NamedCurves.nistP256);

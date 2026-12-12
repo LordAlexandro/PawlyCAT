@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using Dock.Model.Controls;
 using Dock.Model.Core;
 using PawlyCAT.Core;
+using PawlyCAT.Core.Accounts;
 using PawlyCAT.Core.Agent;
 using PawlyCAT.Core.Documents;
 using PawlyCAT.Core.Projects;
@@ -31,19 +32,28 @@ public sealed partial class ProjectWorkspaceViewModel : ViewModelBase, IDisposab
 
     private readonly PawlyCATRuntime _runtime;
     private readonly DesktopSettingsService? _settingsService;
+    private readonly AccountViewModel? _account;
+    private readonly CloudDocumentService? _cloudDocuments;
     private readonly Action _onBackToHome;
     private readonly Action? _onOpenAgentSettings;
     private readonly List<SegmentRowViewModel> _allSegments = [];
     private readonly List<IDisposable> _subscriptions = [];
     private readonly HashSet<string> _inFlightTbKeys = [];
     private readonly Dictionary<string, bool> _workspaceFormatTagOverrides = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _cloudPasswords = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _cloudSaveGate = new(1, 1);
     private FormatPreferencesData _formatPreferences;
     private CancellationTokenSource? _autoSaveCts;
     private SegmentRowViewModel? _selectedSourceRow;
     private DocumentItemViewModel? _activeDocumentWithSegments;
+    private string? _lastAccountId;
+    private string? _activeCloudRevision;
+    private List<CloudSegmentRecord>? _activeCloudRecords;
     private bool _revertingDocumentSelection;
     private string? _pendingExportDocumentId;
     private string? _pendingExportOutputPath;
+    private DocumentItemViewModel? _pendingExportCloudDocument;
+    private string? _pendingExportCloudPassword;
     private bool _disposed;
     private bool _initialized;
 
@@ -144,7 +154,9 @@ public sealed partial class ProjectWorkspaceViewModel : ViewModelBase, IDisposab
 
     public string DeleteDocumentDialogBody => PendingDeleteDocument is null
         ? string.Empty
-        : Loc.F("Loc.Workspace.DeleteDocBodyFormat", PendingDeleteDocument.Name);
+        : PendingDeleteDocument.IsCloud
+            ? Loc.F("Loc.CloudDocs.DeleteCloudDocBodyFormat", PendingDeleteDocument.Name)
+            : Loc.F("Loc.Workspace.DeleteDocBodyFormat", PendingDeleteDocument.Name);
 
     public bool HasDocuments => Documents.Count > 0;
     public bool HasSelectedDocument => SelectedDocument is not null;
@@ -206,6 +218,8 @@ public sealed partial class ProjectWorkspaceViewModel : ViewModelBase, IDisposab
 
     public bool IsCurrentDocumentOffice => SelectedDocument is { SupportsInlineTags: true };
     public bool IsCurrentDocumentTxt => SelectedDocument is { IsTxt: true };
+    public bool IsCurrentDocumentCloud => SelectedDocument is { IsCloud: true };
+    public bool IsCurrentDocumentEncrypted => SelectedDocument is { IsCloud: true, IsEncrypted: true };
 
     public bool AreFormatTagsVisible
     {
@@ -261,11 +275,16 @@ public sealed partial class ProjectWorkspaceViewModel : ViewModelBase, IDisposab
         PawlyCATRuntime runtime,
         Action onBackToHome,
         DesktopSettingsService? settingsService = null,
-        Action? onOpenAgentSettings = null)
+        Action? onOpenAgentSettings = null,
+        AccountViewModel? account = null,
+        CloudDocumentService? cloudDocuments = null)
     {
         Project = project;
         _runtime = runtime;
         _settingsService = settingsService ?? DesktopSettingsService.Shared;
+        _account = account;
+        _cloudDocuments = cloudDocuments;
+        _lastAccountId = ActiveAccountId;
         _formatPreferences = _settingsService?.GetFormatPreferencesSnapshot() ?? new FormatPreferencesData();
         DatabasePath = runtime.DatabasePath;
         _onBackToHome = onBackToHome;
@@ -299,6 +318,8 @@ public sealed partial class ProjectWorkspaceViewModel : ViewModelBase, IDisposab
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
         if (_settingsService is not null)
             _settingsService.FormatPreferencesChanged += OnFormatPreferencesChanged;
+        if (_account is not null)
+            _account.PropertyChanged += OnAccountStatePropertyChanged;
     }
 
     private void OnLanguageChanged(object? sender, string e)
@@ -441,16 +462,20 @@ public sealed partial class ProjectWorkspaceViewModel : ViewModelBase, IDisposab
         OnPropertyChanged(nameof(CurrentDocumentTitle));
         OnPropertyChanged(nameof(CurrentDocumentFormatBadge));
         OnPropertyChanged(nameof(CurrentDocumentMeta));
+        OnPropertyChanged(nameof(IsCurrentDocumentCloud));
+        OnPropertyChanged(nameof(IsCurrentDocumentEncrypted));
         OnPropertyChanged(nameof(SegmentFilterSummary));
         NotifyFormatPreferenceProperties();
         NotifySegmentStateProperties();
 
         if (value is not null)
         {
-            _ = LoadSegmentsAsync(value.Id);
+            _ = LoadSegmentsAsync(value);
         }
         else
         {
+            _activeCloudRevision = null;
+            _activeCloudRecords = null;
             _allSegments.Clear();
             FilteredSegments.Clear();
             SelectedSegment = null;
@@ -633,6 +658,11 @@ public sealed partial class ProjectWorkspaceViewModel : ViewModelBase, IDisposab
         LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
         if (_settingsService is not null)
             _settingsService.FormatPreferencesChanged -= OnFormatPreferencesChanged;
+        if (_account is not null)
+            _account.PropertyChanged -= OnAccountStatePropertyChanged;
+        _cloudPasswords.Clear();
+        _activeCloudRevision = null;
+        _activeCloudRecords = null;
         CancelAutoSave();
         CloseFloatingWindows(DockLayout);
         WorkspaceAgent.PropertyChanged -= OnWorkspaceAgentPropertyChanged;

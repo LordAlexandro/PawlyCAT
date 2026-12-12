@@ -61,7 +61,7 @@ internal static class DocumentCommands
             DocumentCommandNames.Delete, "Delete a document and its segments.", CommandPermission.Write, async (input, token) =>
             {
                 Require(input.DocumentId, nameof(input.DocumentId));
-                var deleted = await store.DeleteAsync(input.DocumentId, token).ConfigureAwait(false);
+                var deleted = await store.DeleteAsync(input.DocumentId, token, input.ExpectedUpdatedAt).ConfigureAwait(false);
                 events.Publish(deleted);
                 return new(input.DocumentId);
             }));

@@ -113,6 +113,8 @@ public sealed partial class OpenAiCompatibleLlmClient : ILlmClient
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(tools);
+        using var network = ClientNetworkAccess.BeginRequest(cancellationToken);
+        var networkToken = network.Token;
 
         var endpointUri = BuildChatCompletionsUri(options.BaseUrl)
             ?? throw new InvalidOperationException("Invalid OpenAI-compatible Base URL.");
@@ -128,29 +130,30 @@ public sealed partial class OpenAiCompatibleLlmClient : ILlmClient
         try
         {
             var payload = BuildRequestJson(model, messages, tools, reasoningEffort);
-            using var response = await SendAsync(endpointUri, trimmedApiKey, payload, cancellationToken).ConfigureAwait(false);
+            using var response = await SendAsync(endpointUri, trimmedApiKey, payload, networkToken).ConfigureAwait(false);
 
             if (!response.IsSuccessStatusCode &&
                 response.StatusCode == HttpStatusCode.BadRequest &&
                 reasoningEffort is not null)
             {
-                var errorBody = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+                var errorBody = await response.Content.ReadAsStringAsync(networkToken).ConfigureAwait(false);
                 if (ShouldRetryWithoutReasoningEffort(errorBody))
                 {
                     var retryPayload = BuildRequestJson(model, messages, tools, reasoningEffort: null);
-                    using var retryResponse = await SendAsync(endpointUri, trimmedApiKey, retryPayload, cancellationToken).ConfigureAwait(false);
-                    return await ParseResponseAsync(retryResponse, onTextDelta, cancellationToken).ConfigureAwait(false);
+                    using var retryResponse = await SendAsync(endpointUri, trimmedApiKey, retryPayload, networkToken).ConfigureAwait(false);
+                    return await ParseResponseAsync(retryResponse, onTextDelta, networkToken).ConfigureAwait(false);
                 }
 
                 throw new InvalidOperationException(
                     FormatHttpError(response.StatusCode, response.ReasonPhrase, errorBody));
             }
 
-            return await ParseResponseAsync(response, onTextDelta, cancellationToken).ConfigureAwait(false);
+            return await ParseResponseAsync(response, onTextDelta, networkToken).ConfigureAwait(false);
         }
-        catch (Exception) when (cancellationToken.IsCancellationRequested)
+        catch (Exception) when (networkToken.IsCancellationRequested)
         {
-            throw new OperationCanceledException(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new OperationCanceledException(networkToken);
         }
         catch (Exception ex)
         {

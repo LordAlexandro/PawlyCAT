@@ -546,6 +546,110 @@
             </controls:ShellPageHost.DataTemplates>
         </controls:ShellPageHost>
 
+        <!-- 强制更新阻塞模态窗 -->
+        <Border x:Name="MandatoryUpdateModal"
+                Grid.Row="0"
+                Grid.RowSpan="2"
+                Grid.Column="0"
+                Grid.ColumnSpan="2"
+                IsVisible="{Binding Settings.Updates.IsMandatoryUpdate}"
+                Background="#88000000"
+                Padding="24">
+            <Border Classes="pawly-card"
+                    MaxWidth="520"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Center"
+                    Padding="22,20">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <Border Width="38"
+                                    Height="38"
+                                    CornerRadius="8"
+                                    VerticalAlignment="Top"
+                                    Background="{DynamicResource PawlySubtleSurface}">
+                                <PathIcon Width="19"
+                                          Height="19"
+                                          Data="{DynamicResource PawlyIconRefresh}"
+                                          Foreground="{DynamicResource PawlyWarningBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Spacing="5">
+                                <TextBlock Text="{DynamicResource Loc.Update.RequiredTitle}"
+                                           FontSize="17"
+                                           FontWeight="SemiBold"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource PawlyTextPrimary}" />
+                                <WrapPanel ItemSpacing="8"
+                                           LineSpacing="4"
+                                           IsVisible="{Binding Settings.Updates.HasAvailableVersion}">
+                                    <Border Classes="pawly-subtle-pill" Padding="8,2">
+                                        <TextBlock Text="{Binding Settings.Updates.AvailableVersionText}"
+                                                   FontSize="11.5"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Settings.Updates.DownloadSizeText}"
+                                               IsVisible="{Binding Settings.Updates.ShowDownloadAction}"
+                                               FontSize="11.5"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="{Binding Settings.Updates.MandatoryUpdateText}"
+                                   FontSize="13"
+                                   LineHeight="20"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource PawlyTextPrimary}" />
+
+                        <TextBlock Text="{Binding Settings.Updates.StatusText}"
+                                   FontSize="12.5"
+                                   TextWrapping="Wrap"
+                                   AutomationProperties.LiveSetting="Polite"
+                                   Foreground="{DynamicResource PawlyTextSecondary}" />
+
+                        <StackPanel Spacing="5" IsVisible="{Binding Settings.Updates.IsDownloading}">
+                            <ProgressBar Height="6"
+                                         Minimum="0"
+                                         Maximum="100"
+                                         Value="{Binding Settings.Updates.DownloadProgress}"
+                                         AutomationProperties.Name="{DynamicResource Loc.Update.Downloading}" />
+                            <TextBlock Text="{Binding Settings.Updates.ProgressText}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                        </StackPanel>
+
+                        <Border BorderBrush="{DynamicResource PawlyBorderBrush}"
+                                BorderThickness="0,1,0,0"
+                                Padding="0,14,0,0">
+                            <WrapPanel ItemSpacing="8" LineSpacing="8">
+                                <Button Classes="pawly-primary"
+                                        Content="{DynamicResource Loc.Update.Download}"
+                                        Command="{Binding Settings.Updates.DownloadCommand}"
+                                        IsVisible="{Binding Settings.Updates.ShowDownloadAction}" />
+                                <Button Classes="pawly-primary"
+                                        Content="{Binding Settings.Updates.RestartLabel}"
+                                        Command="{Binding Settings.Updates.RestartCommand}"
+                                        IsVisible="{Binding Settings.Updates.CanRestart}" />
+                                <Button Classes.pawly-primary="{Binding Settings.Updates.UsePrimaryInstallerAction}"
+                                        Classes.pawly-ghost="{Binding !Settings.Updates.UsePrimaryInstallerAction}"
+                                        Content="{DynamicResource Loc.Update.OpenInstaller}"
+                                        Command="{Binding Settings.Updates.OpenInstallerCommand}"
+                                        IsVisible="{Binding Settings.Updates.HasInstaller}"
+                                        IsEnabled="{Binding !Settings.Updates.IsBusy}" />
+                                <Button x:Name="MandatoryUpdateOfflineButton"
+                                        Classes="pawly-ghost"
+                                        Content="{DynamicResource Loc.Update.EnterOfflineMode}"
+                                        Command="{Binding Settings.Updates.EnterOfflineModeCommand}" />
+                            </WrapPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Border>
+
         <controls:ToastHost Grid.Row="0"
                             Grid.RowSpan="2"
                             Grid.Column="0"

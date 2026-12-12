@@ -42,6 +42,15 @@ internal sealed class PawlyCATDatabase
                 updated_at TEXT NOT NULL,
                 last_opened_at TEXT
             );
+            CREATE TABLE IF NOT EXISTS cloud_project_sync (
+                account_id TEXT NOT NULL,
+                project_id TEXT NOT NULL,
+                cloud_version TEXT,
+                last_synced_at TEXT NOT NULL,
+                is_deleted INTEGER NOT NULL DEFAULT 0,
+                deleted_at TEXT,
+                PRIMARY KEY (account_id, project_id)
+            );
             CREATE TABLE IF NOT EXISTS documents (
                 id TEXT PRIMARY KEY,
                 project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,

@@ -14,7 +14,7 @@ public sealed class MacUpdateService : IDesktopUpdateService
     private const string HelperName = "PawlyCAT.Updater";
     private const string RequestName = "request.json";
     private const string ReadyName = "startup-ok";
-    private const string ImageName = "update.dmg";
+    private const string PatchName = "update.pcdelta";
 
     private readonly string _bundle;
     private readonly string _stagingRoot;
@@ -75,6 +75,8 @@ public sealed class MacUpdateService : IDesktopUpdateService
 
     public async Task<UpdateCheck> CheckAsync(CancellationToken cancellationToken)
     {
+        using var network = ClientNetworkAccess.BeginRequest(cancellationToken);
+        cancellationToken = network.Token;
         if (!IsConfigured)
             throw new InvalidOperationException("No signed macOS update feed is configured.");
 
@@ -106,18 +108,23 @@ public sealed class MacUpdateService : IDesktopUpdateService
         if (!available)
             return new(UpdateStatus.UpToDate, _installed.Version);
 
-        var url = new Uri(_feed!, manifest.Installer.Path);
+        var patch = MacUpdateProtocol.SelectPatch(manifest, _installed);
+        if (patch is null)
+            return new(UpdateStatus.SourceUnavailable);
         if (!File.Exists(HelperPath))
-            return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes, url);
+            return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes,
+                new Uri(_feed!, manifest.Installer.Path));
 
-        var result = new UpdateCheck(UpdateStatus.Available, manifest.Version, manifest.ReleaseNotes, url,
-            manifest.Installer.Size);
-        _candidate = new(result, manifest, watermark, expiresAt);
+        var result = new UpdateCheck(UpdateStatus.Available, manifest.Version, manifest.ReleaseNotes,
+            new Uri(_feed!, patch.Path), patch.Size);
+        _candidate = new(result, manifest, patch, watermark, expiresAt);
         return result;
     }
 
     public async Task DownloadAsync(UpdateCheck check, IProgress<UpdateProgress>? progress, CancellationToken cancellationToken)
     {
+        using var network = ClientNetworkAccess.BeginRequest(cancellationToken);
+        cancellationToken = network.Token;
         if (_candidate is not { Stage: null } candidate || !ReferenceEquals(candidate.Check, check) || check.Installer is null)
             throw new InvalidOperationException("Check for a macOS update before downloading.");
 
@@ -127,26 +134,26 @@ public sealed class MacUpdateService : IDesktopUpdateService
         EnsurePrivateDirectory(stage, create: true);
         try
         {
-            var image = candidate.Manifest.Installer;
+            var image = candidate.Patch;
             using var response = await UpdateService.Http.GetAsync(check.Installer,
                 HttpCompletionOption.ResponseHeadersRead, cancellationToken);
             response.EnsureSuccessStatusCode();
             if (response.Content.Headers.ContentLength is { } length && length != image.Size)
-                throw new InvalidDataException("Unexpected macOS update image length.");
+                throw new InvalidDataException("Unexpected macOS update patch length.");
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromMinutes(20));
             await using var input = await response.Content.ReadAsStreamAsync(timeout.Token);
-            await using var output = new FileStream(Path.Combine(stage, ImageName),
+            await using var output = new FileStream(Path.Combine(stage, PatchName),
                 FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 64 * 1024, FileOptions.Asynchronous);
             var received = await UpdateService.ReadBoundedAsync(input, output, image.Size, timeout.Token,
                 progress is null ? null : bytes => progress.Report(new(bytes, image.Size)));
             if (received != image.Size)
-                throw new InvalidDataException("The macOS update image is incomplete.");
+                throw new InvalidDataException("The macOS update patch is incomplete.");
             output.Position = 0;
             var digest = await SHA256.HashDataAsync(output, timeout.Token);
             if (Convert.ToHexStringLower(digest) != image.Sha256)
-                throw new InvalidDataException("The macOS update image hash is invalid.");
+                throw new InvalidDataException("The macOS update patch hash is invalid.");
             output.Flush(flushToDisk: true);
             cancellationToken.ThrowIfCancellationRequested();
             candidate.Stage = stage;
@@ -167,13 +174,13 @@ public sealed class MacUpdateService : IDesktopUpdateService
         EnsurePrivateDirectory(stage);
         using var updateLock = AcquireLock();
         EnsureCurrentWatermark(candidate.Watermark);
-        var image = Path.Combine(stage, ImageName);
+        var image = Path.Combine(stage, PatchName);
         EnsurePlainPath(image);
         if (!File.Exists(image))
         {
             candidate.Stage = null;
             TryDeleteStage(stage);
-            throw new FileNotFoundException("Download the macOS update image again.", image);
+            throw new FileNotFoundException("Download the macOS update patch again.", image);
         }
 
         var helper = Path.Combine(stage, HelperName);
@@ -187,7 +194,7 @@ public sealed class MacUpdateService : IDesktopUpdateService
 
         var start = new ProcessStartInfo(helper) { WorkingDirectory = stage, UseShellExecute = false };
         start.Environment["DOTNET_BUNDLE_EXTRACT_BASE_DIR"] = Path.Combine(stage, "runtime");
-        foreach (var argument in new[] { "apply-macos", _bundle, image, candidate.Manifest.Installer.Sha256,
+        foreach (var argument in new[] { "apply-macos", _bundle, image, candidate.Patch.Sha256,
                      parentPid.ToString(System.Globalization.CultureInfo.InvariantCulture), stage })
             start.ArgumentList.Add(argument);
         using var child = Process.Start(start);
@@ -281,7 +288,7 @@ public sealed class MacUpdateService : IDesktopUpdateService
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException) { }
     }
 
-    private sealed record Candidate(UpdateCheck Check, MacUpdateManifest Manifest, UpdateWatermark Watermark,
+    private sealed record Candidate(UpdateCheck Check, MacUpdateManifest Manifest, UpdateInstaller Patch, UpdateWatermark Watermark,
         DateTimeOffset ExpiresAt)
     {
         public string? Stage { get; set; }

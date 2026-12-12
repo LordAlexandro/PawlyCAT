@@ -16,6 +16,8 @@
 
   <ItemGroup Condition="'$(PawlyCATCloudApiBaseUrl)' != ''">
     <AssemblyMetadata Include="PawlyCAT.CloudApiBaseUrl" Value="$(PawlyCATCloudApiBaseUrl)" />
+    <AssemblyMetadata Include="PawlyCAT.CloudVerificationInstance" Value="$(PawlyCATUpdateVerificationInstance)"
+                      Condition="'$(PawlyCATUpdateVerificationInstance)' != ''" />
   </ItemGroup>
 
   <ItemGroup>

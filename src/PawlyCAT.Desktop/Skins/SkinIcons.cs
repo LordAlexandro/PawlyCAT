@@ -47,7 +47,9 @@ public static class SkinIcons
         ["PawlyIconDockLeft"] = "M 5 5 v 14 m 10 -12 -5 5 5 5",
         ["PawlyIconDockRight"] = "M 19 5 v 14 M 9 7 l 5 5 -5 5",
         ["PawlyIconDockUp"] = "M 5 5 h 14 M 7 15 l 5 -5 5 5",
-        ["PawlyIconDockDown"] = "M 5 19 h 14 M 7 9 l 5 5 5 -5"
+        ["PawlyIconDockDown"] = "M 5 19 h 14 M 7 9 l 5 5 5 -5",
+        ["PawlyIconCloud"] = "M 7 18 h 10 a 4 4 0 0 0 0.8 -7.9 A 5.5 5.5 0 0 0 7.2 8.5 A 3.5 3.5 0 0 0 7 18 z",
+        ["PawlyIconLock"] = "M 7 11 h 10 a 2 2 0 0 1 2 2 v 6 a 2 2 0 0 1 -2 2 H 7 a 2 2 0 0 1 -2 -2 v -6 a 2 2 0 0 1 2 -2 z M 9 11 V 8 a 3 3 0 0 1 6 0 v 3"
     };
 
     public static IReadOnlyDictionary<string, string> IconPaths => PixelPaths;

@@ -32,15 +32,22 @@ public partial class App : Application
         SkinIcons.PopulateIcons(Resources);
     }
 
+    internal static string ResolveDatabasePath()
+    {
+        var dataDirectory = Environment.GetEnvironmentVariable("PAWLYCAT_DATA_DIRECTORY");
+        if (string.IsNullOrWhiteSpace(dataDirectory) && DesktopAccountSessionStore.LocalVerificationInstance is { } instance)
+            dataDirectory = Path.Combine(Path.GetDirectoryName(PawlyCATRuntime.DefaultDatabasePath)!, "cloud-verification", instance);
+        return string.IsNullOrWhiteSpace(dataDirectory)
+            ? PawlyCATRuntime.DefaultDatabasePath
+            : Path.GetFullPath(Path.Combine(dataDirectory, "pawlycat.db"));
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             _desktopLifetime = desktop;
-            var dataDirectory = Environment.GetEnvironmentVariable("PAWLYCAT_DATA_DIRECTORY");
-            var databasePath = string.IsNullOrWhiteSpace(dataDirectory)
-                ? PawlyCATRuntime.DefaultDatabasePath
-                : Path.GetFullPath(Path.Combine(dataDirectory, "pawlycat.db"));
+            var databasePath = ResolveDatabasePath();
             var restore = new DesktopDataBackup(Path.GetDirectoryName(databasePath)!);
             bool restoreRolledBack;
             try

@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
+using PawlyCAT.Core;
 using PawlyCAT.Core.Agent;
 using PawlyCAT.Desktop.Localization;
 using PawlyCAT.Desktop.Views;
@@ -41,6 +42,8 @@ internal sealed class DesktopAiContentClient : ILlmClient
 
     public async Task<bool> ConfirmAsync(AgentLlmOptions options, CancellationToken cancellationToken = default)
     {
+        if (ClientNetworkAccess.IsOffline)
+            throw new InvalidOperationException(Loc.T("Loc.Update.OfflineModeHint"));
         var endpoint = OpenAiCompatibleLlmClient.BuildChatCompletionsUri(options.BaseUrl);
         if (!IsAllowedEndpoint(endpoint))
             throw new InvalidOperationException(Loc.T("Loc.Data.AiAddressInvalid"));

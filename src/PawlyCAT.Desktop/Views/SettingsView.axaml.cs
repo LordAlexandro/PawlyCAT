@@ -123,6 +123,30 @@ public partial class SettingsView : UserControl
     private async void OnDeleteCloudApiVault(object? sender, RoutedEventArgs e) =>
         await WithCloudAccountAsync((account, window) => account.RemoveCloudItemAsync(window, vault: true));
 
+    private async void OnSaveCloudMaxDocumentLimit(object? sender, RoutedEventArgs e)
+    {
+        if (_cloudAccount is { } account)
+            await account.SaveCloudMaxDocumentLimitAsync();
+    }
+
+    private async void OnManageCloudDocumentPassword(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: CloudStorageDocumentItemViewModel item })
+            await WithCloudAccountAsync((account, window) => account.ManageCloudDocumentPasswordAsync(window, item));
+    }
+
+    private async void OnConvertCloudDocumentToLocal(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: CloudStorageDocumentItemViewModel item })
+            await WithCloudAccountAsync((account, window) => account.ConvertCloudDocumentToLocalAsync(window, item));
+    }
+
+    private async void OnDeleteCloudDocument(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control { DataContext: CloudStorageDocumentItemViewModel item })
+            await WithCloudAccountAsync((account, window) => account.DeleteCloudDocumentAsync(window, item));
+    }
+
     private Task WithCloudAccountAsync(Func<AccountViewModel, Window, Task> action) =>
         TopLevel.GetTopLevel(this) is Window owner && DataContext is SettingsViewModel model
             ? action(model.Account, owner) : Task.CompletedTask;

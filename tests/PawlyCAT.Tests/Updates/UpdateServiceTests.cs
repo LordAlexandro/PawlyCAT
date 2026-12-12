@@ -7,12 +7,75 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using PawlyCAT.Core;
 using PawlyCAT.Core.Updates;
 
 namespace PawlyCAT.Tests.Updates;
 
+[CollectionDefinition("Desktop network policy", DisableParallelization = true)]
+public sealed class DesktopNetworkPolicyCollection;
+
+[Collection("Desktop network policy")]
 public sealed class UpdateServiceTests
 {
+    [Theory]
+    [InlineData(true, "2.0.2-preview", true, UpdateStatus.Available)]
+    [InlineData(false, "2.0.2-preview", true, UpdateStatus.FullInstaller)]
+    [InlineData(true, "2.0.1-preview", false, UpdateStatus.Available)]
+    [InlineData(true, null, false, UpdateStatus.Available)]
+    public async Task OnlySignedVersionBelowTheFloorRequiresUpdate(bool registered, string? minimum, bool required,
+        UpdateStatus status)
+    {
+        await using var feed = await TestFeed.StartAsync();
+        feed.Publish(feed.Next with { MinimumSupportedVersion = minimum }, feed.RotatedKeys, feed.NewPublisher);
+        var client = new UpdateService(feed.Installation.Root, feed.BaseAddress, feed.RootKey, true, _ => registered);
+
+        var check = await client.CheckAsync(default);
+
+        Assert.Equal(status, check.Status);
+        Assert.Equal(required, check.IsRequired);
+    }
+
+    [Fact]
+    public async Task RejectsSignedFloorAboveTheReleaseVersion()
+    {
+        await using var feed = await TestFeed.StartAsync();
+        feed.Publish(feed.Next with { MinimumSupportedVersion = "2.0.3" }, feed.RotatedKeys, feed.NewPublisher);
+        await Assert.ThrowsAsync<InvalidDataException>(() => feed.Client.CheckAsync(default));
+    }
+
+    [Fact]
+    public async Task OfflineCancelsRequestsAndMakesNoFeedCallsWhileRequiredUpdateBlocksOnlyAccounts()
+    {
+        await using var feed = await TestFeed.StartAsync();
+        feed.Publish(feed.Original, feed.InitialKeys, feed.OldPublisher);
+        using var account = ClientNetworkAccess.BeginRequest(default, account: true);
+        using var other = ClientNetworkAccess.BeginRequest(default);
+        try
+        {
+            ClientNetworkAccess.SetUpdateRequired(true);
+            Assert.True(account.IsCancellationRequested);
+            Assert.False(other.IsCancellationRequested);
+            Assert.Throws<ClientNetworkBlockedException>(() => ClientNetworkAccess.BeginRequest(default, account: true));
+            Assert.Equal(UpdateStatus.UpToDate, (await feed.Client.CheckAsync(default)).Status);
+            feed.Requests.Clear();
+
+            ClientNetworkAccess.SetOffline(true);
+            Assert.True(other.IsCancellationRequested);
+            await Assert.ThrowsAsync<ClientNetworkBlockedException>(() => feed.Client.CheckAsync(default));
+            Assert.Empty(feed.Requests);
+
+            ClientNetworkAccess.SetOffline(false);
+            Assert.True(ClientNetworkAccess.IsAccountBlocked);
+            Assert.Equal(UpdateStatus.UpToDate, (await feed.Client.CheckAsync(default)).Status);
+        }
+        finally
+        {
+            ClientNetworkAccess.SetOffline(false);
+            ClientNetworkAccess.SetUpdateRequired(false);
+        }
+    }
+
     [Fact]
     public async Task OldManifestRemainsReadableDuringRotationButStaleFeedIsRejectedAfterAcceptance()
     {

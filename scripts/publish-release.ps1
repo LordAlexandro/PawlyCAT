@@ -19,7 +19,8 @@ param(
     [string]$Runtime = "win-x64",
     [ValidatePattern('^10\.\d+\.\d+$')]
     [string]$PrivateRuntimeVersion,
-    [string]$PrivateRuntimeDirectory,
+    [Alias('PrivateRuntimeRoot')]
+    [string]$PrivateRuntimeDirectory = $env:PAWLYCAT_PRIVATE_RUNTIME_ROOT,
     [ValidatePattern('^(?:preview\.\d+\.\d+\.\d+|\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$')]
     [string]$Version = "2.0.1-preview",
     [string]$UpdateFeedBaseUrl = $env:PAWLYCAT_UPDATE_FEED,
@@ -35,6 +36,12 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$pin = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'desktop-runtime.json') -Raw | ConvertFrom-Json
+if ($pin.version -notmatch '^10\.0\.\d+$' -or
+    ($PSBoundParameters.ContainsKey('PrivateRuntimeVersion') -and $PrivateRuntimeVersion -cne $pin.version)) {
+    throw "Desktop releases require the pinned runtime $($pin.version)."
+}
+$PrivateRuntimeVersion = $pin.version
 if ($Runtime -ne "win-x64") {
     throw "The PawlyCAT Windows release script supports win-x64."
 }
@@ -44,13 +51,20 @@ if (!$VerificationInstance -and !$UpdateFeedBaseUrl -and !$UpdateRootPublicKey -
     $UpdateFeedBaseUrl = $defaultFeed.baseUrl
     $UpdateRootPublicKey = $defaultFeed.rootPublicKey
 }
-foreach ($endpoint in @($UpdateFeedBaseUrl, $CloudApiBaseUrl)) {
-    if ($endpoint) {
-        $uri = $null
-        if (-not [Uri]::TryCreate($endpoint, [UriKind]::Absolute, [ref]$uri) -or
-            $uri.Scheme -ne 'https' -or $uri.UserInfo -or $uri.Query -or $uri.Fragment) {
-            throw "Production update and account endpoints must be HTTPS base URLs."
-        }
+foreach ($setting in @('UpdateFeedBaseUrl', 'CloudApiBaseUrl')) {
+    $endpoint = Get-Variable -Name $setting -ValueOnly
+    if (!$endpoint) { continue }
+    $uri = $null
+    if (-not [Uri]::TryCreate($endpoint, [UriKind]::Absolute, [ref]$uri) -or
+        $uri.UserInfo -or $uri.Query -or $uri.Fragment) {
+        throw "$setting must be a valid base URL."
+    }
+    if ($uri.Scheme -eq 'http' -and $uri.IsLoopback -and $setting -eq 'CloudApiBaseUrl' -and $VerificationInstance) {
+        if ($UpdateFeedBaseUrl -or $UpdateRootPublicKey) { throw "A local cloud verification build cannot include an update feed." }
+        continue
+    }
+    if ($uri.Scheme -ne 'https') {
+        throw "$setting must use HTTPS. Loopback HTTP for the account API requires a verification instance."
     }
 }
 if ($UpdateFeedBaseUrl -and !$UpdateRootPublicKey) {
@@ -100,13 +114,13 @@ if (-not (Test-Path $fxrRoot) -or -not (Test-Path $sharedRoot)) {
 
 $sharedDir = Get-ChildItem -Path $sharedRoot -Directory |
     Where-Object { $_.Name -match '^10\.\d+\.\d+$' -and
-        (!$PrivateRuntimeVersion -or $_.Name -eq $PrivateRuntimeVersion) -and
+        ($_.Name -ceq $PrivateRuntimeVersion) -and
         (Test-Path -LiteralPath (Join-Path $fxrRoot $_.Name) -PathType Container) } |
     Sort-Object { [version]$_.Name } -Descending |
     Select-Object -First 1
 
 if ($null -eq $sharedDir) {
-    throw "Could not locate .NET 10.x fxr / Microsoft.NETCore.App runtime under $dotnetHome"
+    throw "Missing pinned .NET $PrivateRuntimeVersion under $dotnetHome. Set PAWLYCAT_PRIVATE_RUNTIME_ROOT to the matching runtime directory."
 }
 $fxrDir = Get-Item -LiteralPath (Join-Path $fxrRoot $sharedDir.Name)
 
@@ -182,6 +196,20 @@ Copy-Item -Path (Join-Path $sharedDir.FullName "*") -Destination $destSharedDir 
 # Strip leftover symbols and createdump across app/ and runtime/
 Get-ChildItem -Path $outDir -Filter "*.pdb" -Recurse -File -ErrorAction SilentlyContinue | Remove-Item -Force
 Get-ChildItem -Path $outDir -Filter "createdump.exe" -Recurse -File -ErrorAction SilentlyContinue | Remove-Item -Force
+
+# Match every runtime file from the signed Windows baseline, including its relative path.
+[string[]]$runtimeEntries = Get-ChildItem -LiteralPath $runtimeDir -File -Recurse | ForEach-Object {
+    $relative = $_.FullName.Substring($runtimeDir.Length + 1).Replace('\', '/')
+    "runtime/$relative " + (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+[Array]::Sort($runtimeEntries, [StringComparer]::Ordinal)
+$sha = [Security.Cryptography.SHA256]::Create()
+try {
+    $digest = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes(($runtimeEntries -join "`n")))
+    if ([BitConverter]::ToString($digest).Replace('-', '') -ne $pin.windowsFileSetSha256) {
+        throw 'Runtime files differ from the pinned Windows baseline. Delta release blocked.'
+    }
+} finally { $sha.Dispose() }
 
 # Compile thin root launchers (C# 5 compatible for net4 csc.exe)
 $launcherTemplate = @'

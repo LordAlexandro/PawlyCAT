@@ -2,9 +2,13 @@ namespace PawlyCAT.Core.Updates;
 
 public sealed record MacUpdateBuild(string Version, string RuntimeId, int Revision, long ReleaseSequence);
 
+public sealed record MacDelta(MacUpdateBuild From, UpdateInstaller Patch);
+
 public sealed record MacUpdateManifest(
     int SchemaVersion, long ReleaseSequence, string Version, int Revision, DateTimeOffset PublishedAt,
-    DateTimeOffset ExpiresAt, string RuntimeId, string? ReleaseNotes, UpdateInstaller Installer)
+    DateTimeOffset ExpiresAt, string RuntimeId, string? ReleaseNotes, UpdateInstaller Installer,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    MacDelta[]? Deltas = null)
 {
     public MacUpdateBuild ToBuild() => new(Version, RuntimeId, Revision, ReleaseSequence);
 }
@@ -36,10 +40,28 @@ public static class MacUpdateProtocol
             image.Size is <= 0 or > MaxInstallerBytes)
             throw new InvalidDataException("The macOS update manifest is invalid, incompatible, or expired.");
 
+        if (manifest.Deltas is { } deltas)
+        {
+            var seen = new HashSet<long>();
+            if (deltas.Length is 0 or > 128)
+                throw new InvalidDataException("Invalid macOS delta count.");
+            foreach (var delta in deltas)
+            {
+                if (delta?.From is not { } from || !IsValidBuild(from) || from.RuntimeId != runtimeId ||
+                    !seen.Add(from.ReleaseSequence) || !IsNewer(from, manifest.ToBuild()) ||
+                    delta.Patch is not { } patch || patch.Size <= 0 || patch.Size >= image.Size ||
+                    !UpdateProtocol.IsSha256(patch.Sha256) || patch.Path != $"deltas/{patch.Sha256}.pcdelta")
+                    throw new InvalidDataException("Incompatible macOS delta.");
+            }
+        }
+
         watermark = new(keys.Sequence, keyDigest, manifest.ReleaseSequence, manifestDigest);
         expiresAt = keys.ExpiresAt < manifest.ExpiresAt ? keys.ExpiresAt : manifest.ExpiresAt;
         return manifest;
     }
+
+    internal static UpdateInstaller? SelectPatch(MacUpdateManifest manifest, MacUpdateBuild installed) =>
+        manifest.Deltas?.SingleOrDefault(delta => delta.From == installed)?.Patch;
 
     internal static bool IsNewer(MacUpdateBuild installed, MacUpdateBuild offered)
     {

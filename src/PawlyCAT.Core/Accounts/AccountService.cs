@@ -8,11 +8,13 @@ public enum AccountState { SignedOut, Online, Offline, ReauthenticationRequired 
 public sealed record AccountSnapshot(AccountState State, AccountProfile? Profile = null);
 
 public sealed record AccountProfile(string Id, string Username, string DisplayName,
-    string? AvatarRgb = null, bool ProfileCompleted = true);
+    string? AvatarRgb = null, bool ProfileCompleted = true, bool EmailVerified = false);
+
+public sealed record AccountCapabilities(bool EmailVerificationRequired, bool EmailBindingAvailable);
 
 public sealed record StoredAccountSession(
     string Origin, string RefreshToken, DateTimeOffset RefreshTokenExpiresAt,
-    AccountProfile User, bool RefreshInProgress = false);
+    AccountProfile User, bool RefreshInProgress = false, string? LegalVersion = null);
 
 public interface IAccountSessionStore
 {
@@ -37,14 +39,19 @@ public sealed partial class AccountService(IAccountSessionStore store, AccountAp
     public Task<AccountSnapshot> LoginAsync(string username, string password, CancellationToken cancellationToken) =>
         AuthenticateAsync(username, password, register: false, cancellationToken);
 
+    public const string CurrentLegalVersion = "2026-12-13.1";
+
+    public Task<AccountSnapshot> LoginWithConsentAsync(string username, string password, CancellationToken cancellationToken) =>
+        AuthenticateAsync(username, password, register: false, cancellationToken, consent: true);
+
     private async Task<AccountSnapshot> AuthenticateAsync(string username, string password, bool register,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool consent = false)
     {
         using var access = await store.AcquireAsync(cancellationToken).ConfigureAwait(false);
         var request = register ? Client.RegisterAsync(username, password, cancellationToken)
-            : Client.LoginAsync(username, password, cancellationToken);
+            : Client.LoginAsync(username, password, cancellationToken, consent);
         var tokens = await request.ConfigureAwait(false);
-        return StoreTokens(tokens);
+        return StoreTokens(tokens, consent ? CurrentLegalVersion : null);
     }
 
     public async Task<AccountSnapshot> RestoreAsync(CancellationToken cancellationToken)
@@ -210,6 +217,9 @@ public sealed partial class AccountService(IAccountSessionStore store, AccountAp
             return new(AccountState.ReauthenticationRequired);
         }
 
+        if (ClientNetworkAccess.IsAccountBlocked)
+            return new(AccountState.Offline, stored.User);
+
         if (CanReuseAccessToken(stored, now))
             return new(AccountState.Online, stored.User);
 
@@ -218,7 +228,7 @@ public sealed partial class AccountService(IAccountSessionStore store, AccountAp
         store.Write(stored with { RefreshInProgress = true });
         try
         {
-            return StoreTokens(await Client.RefreshAsync(stored.RefreshToken, cancellationToken).ConfigureAwait(false));
+            return StoreTokens(await Client.RefreshAsync(stored.RefreshToken, cancellationToken).ConfigureAwait(false), stored.LegalVersion);
         }
         catch (HttpRequestException exception) when (DefinitelyNotSent(exception))
         {
@@ -240,7 +250,7 @@ public sealed partial class AccountService(IAccountSessionStore store, AccountAp
     }
 
     private static bool DefinitelyNotSent(HttpRequestException exception) =>
-        exception.HttpRequestError == HttpRequestError.NameResolutionError ||
+        exception is ClientNetworkBlockedException || exception.HttpRequestError == HttpRequestError.NameResolutionError ||
         exception.InnerException is SocketException
         {
             SocketErrorCode: SocketError.ConnectionRefused or SocketError.NetworkDown or
@@ -250,14 +260,14 @@ public sealed partial class AccountService(IAccountSessionStore store, AccountAp
     private bool CanReuseAccessToken(StoredAccountSession stored, DateTimeOffset now) =>
         _accessToken is not null && _activeRefreshToken == stored.RefreshToken && _accessTokenExpiresAt > now.AddSeconds(30);
 
-    private AccountSnapshot StoreTokens(TokenResponse tokens)
+    private AccountSnapshot StoreTokens(TokenResponse tokens, string? legalVersion)
     {
         var now = DateTimeOffset.UtcNow;
         if (string.IsNullOrWhiteSpace(tokens.AccessToken) || string.IsNullOrWhiteSpace(tokens.RefreshToken) ||
             tokens.AccessTokenExpiresAt <= now || tokens.RefreshTokenExpiresAt <= now || !IsValidProfile(tokens.User))
             throw new InvalidDataException("The account response is incomplete.");
 
-        store.Write(new(Client.Origin, tokens.RefreshToken, tokens.RefreshTokenExpiresAt, tokens.User));
+        store.Write(new(Client.Origin, tokens.RefreshToken, tokens.RefreshTokenExpiresAt, tokens.User, LegalVersion: legalVersion));
         _accessToken = tokens.AccessToken;
         _accessTokenExpiresAt = tokens.AccessTokenExpiresAt;
         _activeRefreshToken = tokens.RefreshToken;

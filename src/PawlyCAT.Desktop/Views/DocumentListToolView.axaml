@@ -118,6 +118,19 @@
                                             <MenuItem Header="{DynamicResource Loc.Workspace.DocMenuExport}"
                                                       Command="{Binding ExportCommand}"
                                                       CommandParameter="{Binding}" />
+                                            <Separator IsVisible="{Binding ShowCloudActionsSeparator}" />
+                                            <MenuItem Header="{DynamicResource Loc.CloudDocs.MenuMoveToCloud}"
+                                                      IsVisible="{Binding CanConvertToCloud}"
+                                                      Command="{Binding ConvertToCloudCommand}"
+                                                      CommandParameter="{Binding}" />
+                                            <MenuItem Header="{DynamicResource Loc.CloudDocs.MenuMoveToLocal}"
+                                                      IsVisible="{Binding CanConvertToLocal}"
+                                                      Command="{Binding ConvertToLocalCommand}"
+                                                      CommandParameter="{Binding}" />
+                                            <MenuItem Header="{DynamicResource Loc.CloudDocs.MenuSecondaryPassword}"
+                                                      IsVisible="{Binding CanManageCloudPassword}"
+                                                      Command="{Binding ManageCloudPasswordCommand}"
+                                                      CommandParameter="{Binding}" />
                                             <Separator />
                                             <MenuItem Classes="danger"
                                                       Header="{DynamicResource Loc.Workspace.DocMenuDelete}"
@@ -154,14 +167,48 @@
                                         </Grid>
 
                                         <StackPanel Spacing="4">
-                                            <Grid ColumnDefinitions="*,Auto">
-                                                <TextBlock Grid.Column="0"
-                                                           Text="{Binding ProgressText}"
-                                                           FontSize="11.5"
-                                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                                                <StackPanel Grid.Column="0"
+                                                            Orientation="Horizontal"
+                                                            Spacing="5"
+                                                            VerticalAlignment="Center">
+                                                    <Border Classes="pawly-pill"
+                                                            Padding="5,1"
+                                                            VerticalAlignment="Center"
+                                                            IsVisible="{Binding IsCloud}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+                                                            <PathIcon Width="10"
+                                                                      Height="10"
+                                                                      Foreground="{DynamicResource PawlyAccentBrush}"
+                                                                      Data="{DynamicResource PawlyIconCloud}" />
+                                                            <TextBlock Text="{Binding CloudBadgeText}"
+                                                                       FontSize="10"
+                                                                       FontWeight="SemiBold"
+                                                                       Foreground="{DynamicResource PawlyAccentBrush}" />
+                                                            <PathIcon Width="9"
+                                                                      Height="9"
+                                                                      IsVisible="{Binding IsEncrypted}"
+                                                                      Foreground="{DynamicResource PawlyWarningBrush}"
+                                                                      Data="{DynamicResource PawlyIconLock}" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <Border Classes="pawly-subtle-pill"
+                                                            Padding="5,1"
+                                                            VerticalAlignment="Center"
+                                                            IsVisible="{Binding ShowLocalBadge}">
+                                                        <TextBlock Text="{Binding LocalBadgeText}"
+                                                                   FontSize="10"
+                                                                   Foreground="{DynamicResource PawlyTextMuted}" />
+                                                    </Border>
+                                                    <TextBlock Text="{Binding ProgressText}"
+                                                               FontSize="11.5"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource PawlyTextSecondary}" />
+                                                </StackPanel>
                                                 <TextBlock Grid.Column="1"
                                                            Text="{Binding UpdatedAtDisplay}"
                                                            FontSize="11"
+                                                           VerticalAlignment="Center"
                                                            Foreground="{DynamicResource PawlyTextMuted}" />
                                             </Grid>
                                             <ProgressBar Minimum="0"

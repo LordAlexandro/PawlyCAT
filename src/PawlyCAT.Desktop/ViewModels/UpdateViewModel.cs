@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using PawlyCAT.Core;
 using PawlyCAT.Core.Updates;
 using PawlyCAT.Desktop.Localization;
 using PawlyCAT.Desktop.Services;
@@ -17,9 +18,12 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
     private UpdateCheck? _result;
     private string _statusKey = "Loc.Update.ReadyToCheck";
     private string? _restartVersion;
+    private string? _requiredVersion;
     private bool _disposed;
+    private bool _checkAfterOperation;
 
     internal event Action? RestartRequested;
+    internal event Action? NetworkModeChanged;
 
     internal UpdateViewModel(IDesktopUpdateService? service, DesktopSettingsService settings)
     {
@@ -35,6 +39,7 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
             // An unreadable version file should not prevent the desktop from opening.
         }
         _autoCheck = settings.AutoCheckUpdates;
+        ClientNetworkAccess.SetOffline(settings.OfflineMode);
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
     }
 
@@ -63,13 +68,44 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
         ? Loc.T("Loc.Update.UnknownVersion")
         : Loc.F("Loc.Update.CurrentVersion", CurrentVersion);
     public bool IsConfigured => _service?.IsConfigured == true;
-    public bool ShowCheckAction => IsConfigured && !CanRestart;
+    public bool ShowCheckAction => IsConfigured && !CanRestart && !IsOfflineMode;
     public bool CanCheck => ShowCheckAction && !IsBusy;
     public bool IsChecking => IsBusy && !IsDownloading;
-    public bool ShowDownloadAction => CanDownload && !IsBusy;
+    public bool ShowDownloadAction => CanDownload && !IsBusy && !IsOfflineMode;
     public bool HasPrimaryUpdateAction => CanDownload || HasInstaller;
     public bool UsePrimaryInstallerAction => HasInstaller && !CanRestart && !CanDownload;
-    public string StatusText => Loc.T(IsConfigured ? _statusKey : "Loc.Update.SourceNotConfigured");
+    public string StatusText => Loc.T(IsOfflineMode ? "Loc.Update.OfflineModeHint" :
+        IsConfigured ? _statusKey : "Loc.Update.SourceNotConfigured");
+    public bool IsMandatoryUpdate => _requiredVersion is not null && !IsOfflineMode;
+    public string MandatoryUpdateText => Loc.F("Loc.Update.RequiredBody", _requiredVersion);
+    public bool IsOfflineMode
+    {
+        get => _settings.OfflineMode;
+        set
+        {
+            if (value == IsOfflineMode) return;
+            ClientNetworkAccess.SetOffline(value);
+            _settings.OfflineMode = value;
+            if (value) _operation?.Cancel();
+            OnPropertyChanged(nameof(IsOfflineMode));
+            OnPropertyChanged(nameof(IsMandatoryUpdate));
+            OnPropertyChanged(nameof(StatusText));
+            OnPropertyChanged(nameof(ShowCheckAction));
+            OnPropertyChanged(nameof(CanCheck));
+            OnPropertyChanged(nameof(ShowDownloadAction));
+            NetworkModeChanged?.Invoke();
+            if (!value)
+            {
+                if (IsBusy)
+                    _checkAfterOperation = true;
+                else
+                    _ = CheckAsync(silent: true);
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void EnterOfflineMode() => IsOfflineMode = true;
     public string? AvailableVersion => UpdateProtocol.FormatDisplayVersion(_result?.Version);
     public bool HasAvailableVersion => !string.IsNullOrEmpty(AvailableVersion) && _result?.Status != UpdateStatus.UpToDate;
     public string AvailableVersionText => Loc.F("Loc.Update.AvailableVersion", AvailableVersion);
@@ -89,15 +125,19 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
 
     internal async Task ScheduleInitialCheckAsync()
     {
-        if (!IsConfigured || !AutoCheck)
+        if (!IsConfigured)
             return;
 
         var token = _lifetime.Token;
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(5), token);
-            if (AutoCheck && _result is null)
-                await CheckAsync(silent: true);
+            while (!token.IsCancellationRequested)
+            {
+                if (!IsOfflineMode)
+                    await CheckAsync(silent: true);
+                await Task.Delay(TimeSpan.FromMinutes(30), token);
+            }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
@@ -109,9 +149,13 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
 
     private Task CheckAsync(bool silent) => !CanCheck ? Task.CompletedTask : RunAsync(async token =>
     {
-        SetResult(null);
-        SetStatus("Loc.Update.Checking");
+        if (!silent || AutoCheck)
+            SetStatus("Loc.Update.Checking");
         var result = await Task.Run(() => _service!.CheckAsync(token), token);
+        token.ThrowIfCancellationRequested();
+        ApplyRequirement(result);
+        if (silent && !AutoCheck && !result.IsRequired && _result is null)
+            return;
         SetResult(result);
         SetStatus(result.Status switch
         {
@@ -121,6 +165,17 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
             _ => "Loc.Update.UpToDate"
         });
     }, silent);
+
+    private void ApplyRequirement(UpdateCheck result)
+    {
+        var requiredVersion = result.IsRequired ? result.Version : null;
+        if (_requiredVersion == requiredVersion) return;
+        _requiredVersion = requiredVersion;
+        ClientNetworkAccess.SetUpdateRequired(requiredVersion is not null);
+        OnPropertyChanged(nameof(IsMandatoryUpdate));
+        OnPropertyChanged(nameof(MandatoryUpdateText));
+        NetworkModeChanged?.Invoke();
+    }
 
     private void SetResult(UpdateCheck? result)
     {
@@ -138,7 +193,7 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private Task DownloadAsync()
     {
-        if (_result is not { Status: UpdateStatus.Available } update || !CanDownload)
+        if (_result is not { Status: UpdateStatus.Available } update || !CanDownload || IsOfflineMode)
             return Task.CompletedTask;
 
         return RunAsync(async token =>
@@ -175,7 +230,7 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
     [RelayCommand]
     private void OpenInstaller()
     {
-        if (_result?.Installer is not { Scheme: "https" } uri)
+        if (IsOfflineMode || _result?.Installer is not { Scheme: "https" } uri)
             return;
 
         try
@@ -261,6 +316,12 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
             _operation = null;
             IsDownloading = false;
             IsBusy = false;
+            if (_checkAfterOperation)
+            {
+                _checkAfterOperation = false;
+                if (!IsOfflineMode)
+                    _ = CheckAsync(silent: true);
+            }
         }
     }
 
@@ -285,6 +346,7 @@ public sealed partial class UpdateViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(ProgressText));
         OnPropertyChanged(nameof(DownloadSizeText));
         OnPropertyChanged(nameof(RestartLabel));
+        OnPropertyChanged(nameof(MandatoryUpdateText));
     }
 
     public void Dispose()

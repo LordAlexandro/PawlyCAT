@@ -15,7 +15,8 @@ public sealed record UpdateManifest(
     int SchemaVersion, long ReleaseSequence, string Version, DateTimeOffset PublishedAt,
     DateTimeOffset ExpiresAt, string RuntimeId, string RuntimeVersion, int MinUpdaterVersion,
     string? ReleaseNotes, UpdateInstaller? Installer, IReadOnlyList<UpdateFile> Files,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<UpdateRuntimeFile>? RuntimeFiles = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<UpdateRuntimeFile>? RuntimeFiles = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MinimumSupportedVersion = null);
 public sealed record AppVersionInfo(string Version, string RuntimeVersion, string RuntimeId);
 
 public static class UpdateConfiguration
@@ -86,6 +87,7 @@ public static class UpdateProtocol
             manifest.PublishedAt > now.AddMinutes(5) || manifest.ExpiresAt <= manifest.PublishedAt ||
             (requireFresh && manifest.ExpiresAt <= now) || manifest.Files is not { Count: > 0 })
             throw new InvalidDataException("The update manifest is invalid, incompatible, or expired.");
+        ValidateMinimumVersion(manifest.Version, manifest.MinimumSupportedVersion);
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var blobSizes = new Dictionary<string, (long Size, long CompressedSize)>(StringComparer.Ordinal);
         foreach (var file in manifest.Files)
@@ -118,6 +120,12 @@ public static class UpdateProtocol
             CheckForOverlappingPaths(runtimePaths);
         }
         return manifest;
+    }
+
+    public static void ValidateMinimumVersion(string release, string? minimum)
+    {
+        if (minimum is not null && (!IsVersion(minimum) || CompareDisplayVersions(minimum, release) > 0))
+            throw new InvalidDataException("The minimum supported version must be a valid version at or below the signed release.");
     }
 
     public static UpdateKeyDirectory VerifyKeyDirectory(SignedUpdate signedKeys, string rootKey, DateTimeOffset now,

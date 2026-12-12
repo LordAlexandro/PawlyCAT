@@ -21,6 +21,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$pin = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'desktop-runtime.json') -Raw | ConvertFrom-Json
+if ($pin.version -notmatch '^10\.0\.\d+$' -or
+    ($PSBoundParameters.ContainsKey('PrivateRuntimeVersion') -and $PrivateRuntimeVersion -cne $pin.version)) {
+    throw "Desktop releases require the pinned runtime $($pin.version)."
+}
+$PrivateRuntimeVersion = $pin.version
 $repo = Split-Path -Parent $PSScriptRoot
 $Rcodesign = (Resolve-Path -LiteralPath $Rcodesign).Path
 $Zapp = (Resolve-Path -LiteralPath $Zapp).Path
@@ -78,6 +84,7 @@ foreach ($rid in 'osx-arm64', 'osx-x64') {
 }
 
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
+if (Test-Path -LiteralPath (Join-Path $destination 'baselines')) { throw 'Use a new release directory.' }
 $packages = @(Get-ChildItem -LiteralPath $images -Filter '*.dmg' -File)
 foreach ($image in $packages) {
     if (Test-Path -LiteralPath (Join-Path $destination $image.Name)) {
@@ -89,3 +96,4 @@ foreach ($image in $packages) {
     [IO.File]::Copy($image.FullName, $target, $false)
     Write-Output $target
 }
+Copy-Item -LiteralPath (Join-Path $images 'baselines') -Destination $destination -Recurse

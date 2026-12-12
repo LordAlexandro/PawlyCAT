@@ -5,7 +5,7 @@ using PawlyCAT.Core.Projects;
 
 namespace PawlyCAT.Core.Storage;
 
-internal sealed class ProjectStore(PawlyCATDatabase database)
+internal sealed partial class ProjectStore(PawlyCATDatabase database)
 {
     private const string Columns = "id, name, source_lang, target_lang, description, created_at, updated_at, last_opened_at";
 
@@ -68,10 +68,17 @@ internal sealed class ProjectStore(PawlyCATDatabase database)
     public async Task DeleteAsync(string id, CancellationToken cancellationToken)
     {
         using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText = "DELETE FROM projects WHERE id = $id;";
         command.Parameters.AddWithValue("$id", id);
         if (await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 0) throw NotFound(id);
+        command.CommandText = "UPDATE cloud_project_sync SET is_deleted = 1, deleted_at = $now, cloud_version = NULL WHERE project_id = $id AND is_deleted = 0;";
+        command.Parameters.AddWithValue("$now", PawlyCATDatabase.Timestamp());
+        await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        transaction.Commit();
     }
 
     public async Task<ProjectSettingsDto> GetSettingsAsync(string id, CancellationToken token)

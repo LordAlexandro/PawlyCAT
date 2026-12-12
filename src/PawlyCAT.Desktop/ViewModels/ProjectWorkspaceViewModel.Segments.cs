@@ -316,17 +316,32 @@ public sealed partial class ProjectWorkspaceViewModel
             var normalized = TrimTxtTrailingWhitespaceOnSave
                 ? OfficeTagMapper.TrimTrailingWhitespace(row.NormalizedTargetText)
                 : row.NormalizedTargetText;
-            var result = await _runtime.Commands.ExecuteAsync<UpdateSegmentInput, SegmentDto>(
-                SegmentCommandNames.Update,
-                new UpdateSegmentInput(row.Id, normalized));
 
-            if (!result.Success || result.Data is null)
+            SegmentDto? savedSegment;
+            if (SelectedDocument is { IsCloud: true } activeDoc && activeDoc.Id == row.DocumentId)
             {
-                ErrorMessage = result.Error?.Message ?? Loc.F("Loc.Workspace.SaveSegmentFailedFormat", row.Seq);
-                return;
+                savedSegment = await SaveCloudSegmentAsync(activeDoc, row, normalized, confirm: false);
+                if (savedSegment is null)
+                {
+                    return;
+                }
+            }
+            else
+            {
+                var result = await _runtime.Commands.ExecuteAsync<UpdateSegmentInput, SegmentDto>(
+                    SegmentCommandNames.Update,
+                    new UpdateSegmentInput(row.Id, normalized));
+
+                if (!result.Success || result.Data is null)
+                {
+                    ErrorMessage = result.Error?.Message ?? Loc.F("Loc.Workspace.SaveSegmentFailedFormat", row.Seq);
+                    return;
+                }
+
+                savedSegment = result.Data;
             }
 
-            row.MarkSaved(result.Data);
+            row.MarkSaved(savedSegment);
             SyncDocumentProgressFromSegments(row.DocumentId);
         }
         finally
@@ -357,17 +372,32 @@ public sealed partial class ProjectWorkspaceViewModel
             var normalized = TrimTxtTrailingWhitespaceOnSave
                 ? OfficeTagMapper.TrimTrailingWhitespace(row.NormalizedTargetText)
                 : row.NormalizedTargetText;
-            var result = await _runtime.Commands.ExecuteAsync<ConfirmSegmentInput, SegmentDto>(
-                SegmentCommandNames.Confirm,
-                new ConfirmSegmentInput(row.Id, normalized));
 
-            if (!result.Success || result.Data is null)
+            SegmentDto? confirmedSegment;
+            if (SelectedDocument is { IsCloud: true } activeDoc && activeDoc.Id == row.DocumentId)
             {
-                ErrorMessage = result.Error?.Message ?? Loc.F("Loc.Workspace.ConfirmSegmentFailedFormat", row.Seq);
-                return;
+                confirmedSegment = await SaveCloudSegmentAsync(activeDoc, row, normalized, confirm: true);
+                if (confirmedSegment is null)
+                {
+                    return;
+                }
+            }
+            else
+            {
+                var result = await _runtime.Commands.ExecuteAsync<ConfirmSegmentInput, SegmentDto>(
+                    SegmentCommandNames.Confirm,
+                    new ConfirmSegmentInput(row.Id, normalized));
+
+                if (!result.Success || result.Data is null)
+                {
+                    ErrorMessage = result.Error?.Message ?? Loc.F("Loc.Workspace.ConfirmSegmentFailedFormat", row.Seq);
+                    return;
+                }
+
+                confirmedSegment = result.Data;
             }
 
-            row.MarkSaved(result.Data);
+            row.MarkSaved(confirmedSegment);
             SyncDocumentProgressFromSegments(row.DocumentId);
 
             var nextCandidate = advanceToNext ? FindNextSegmentToFocus(row) : null;
@@ -394,7 +424,7 @@ public sealed partial class ProjectWorkspaceViewModel
         }
     }
 
-    private async Task LoadSegmentsAsync(string documentId)
+    private async Task LoadSegmentsAsync(DocumentItemViewModel document)
     {
         if (_disposed)
         {
@@ -407,30 +437,49 @@ public sealed partial class ProjectWorkspaceViewModel
             return;
         }
 
+        var documentId = document.Id;
         IsLoadingSegments = true;
         ErrorMessage = null;
 
         try
         {
-            var result = await _runtime.Commands.ExecuteAsync<ListSegmentsInput, IReadOnlyList<SegmentDto>>(
-                SegmentCommandNames.List,
-                new ListSegmentsInput(documentId));
-
-            if (SelectedDocument?.Id != documentId || _disposed)
+            IReadOnlyList<SegmentDto> loadedSegments;
+            if (document.IsCloud)
             {
-                return;
+                var cloudSegments = await LoadCloudSegmentsAsync(document);
+                if (cloudSegments is null || SelectedDocument?.Id != documentId || _disposed)
+                {
+                    return;
+                }
+
+                loadedSegments = cloudSegments;
             }
-
-            if (!result.Success || result.Data is null)
+            else
             {
-                ErrorMessage = result.Error?.Message ?? Loc.T("Loc.Workspace.LoadSegmentsFailed");
-                return;
+                _activeCloudRevision = null;
+                _activeCloudRecords = null;
+                var result = await _runtime.Commands.ExecuteAsync<ListSegmentsInput, IReadOnlyList<SegmentDto>>(
+                    SegmentCommandNames.List,
+                    new ListSegmentsInput(documentId));
+
+                if (SelectedDocument?.Id != documentId || _disposed)
+                {
+                    return;
+                }
+
+                if (!result.Success || result.Data is null)
+                {
+                    ErrorMessage = result.Error?.Message ?? Loc.T("Loc.Workspace.LoadSegmentsFailed");
+                    return;
+                }
+
+                loadedSegments = result.Data;
             }
 
             _allSegments.Clear();
             var hideOfficeTags = IsCurrentDocumentOffice && !AreFormatTagsVisible;
             var showTxtWhitespace = ShowTxtWhitespaceMarkers;
-            foreach (var dto in result.Data)
+            foreach (var dto in loadedSegments)
             {
                 var row = new SegmentRowViewModel(
                     dto,

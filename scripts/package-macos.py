@@ -130,6 +130,9 @@ def package_dmg(source, cli_source, output, version, rid, signer, zapp, updater_
         if sys.platform == "darwin":
             subprocess.run(["codesign", "--verify", "--deep", "--strict", str(app)], check=True)
 
+        # Keep the signed bytes for future delta generation, outside the mounted image.
+        if updater_source is not None:
+            shutil.copytree(app, output / "baselines" / rid / app.name)
         image = Path(scratch) / target.name
         subprocess.run([str(zapp), "dmg", "--no-config", "--no-sign", "--no-notarize", "--fs", "hfsplus",
                         "--format", "udzo", "--title", "PawlyCAT", "--app", str(app), "--out", str(image)], check=True)
