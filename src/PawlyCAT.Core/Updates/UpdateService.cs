@@ -112,6 +112,7 @@ public sealed class UpdateService : IDesktopUpdateService
 
             if (!UpdateProtocol.HasCompatibleRuntime(prior, manifest) || manifest.RuntimeVersion != current.RuntimeVersion ||
                 manifest.MinUpdaterVersion > UpdateProtocol.UpdaterVersion ||
+                (manifest.InstallerOnly && manifest.ReleaseSequence > prior.ReleaseSequence) ||
                 !File.Exists(_installation.Resolve("app/PawlyCAT.Updater.exe")))
                 return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes, installer, IsRequired: required);
             var changed = manifest.Files.Where(item => !UpdateInstallation.Matches(_installation.Resolve(item.Path), item))

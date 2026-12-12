@@ -148,56 +148,66 @@
                                         </Border>
                                     </Grid>
 
-                                    <StackPanel Spacing="12" IsVisible="{Binding Account.NeedsSignIn}">
-                                        <TextBlock Text="{DynamicResource Loc.Account.LoginDescription}" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
-                                        <TextBlock Text="{Binding Account.AccountStatus}" TextWrapping="Wrap"
-                                                   IsVisible="{Binding Account.NeedsReauthentication}"
-                                                   Foreground="{DynamicResource PawlyWarningBrush}" />
-                                        <StackPanel Spacing="5">
-                                            <TextBlock Text="{DynamicResource Loc.Account.Username}" FontWeight="SemiBold" />
-                                            <TextBox Text="{Binding Account.Username}"
-                                                     AutomationProperties.Name="{DynamicResource Loc.Account.Username}"
-                                                     IsEnabled="{Binding !Account.IsBusy}" />
-                                            <TextBlock Text="{Binding Account.UsernameError}" IsVisible="{Binding Account.HasUsernameError}"
-                                                       FontSize="11.5" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                                                       Foreground="{DynamicResource PawlyDangerBrush}" />
+                                    <Grid IsVisible="{Binding Account.NeedsSignIn}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" MaxWidth="420" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Spacing="14">
+                                            <TextBlock Text="{DynamicResource Loc.Account.LoginDescription}" TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource PawlyTextSecondary}" />
+                                            <TextBlock Text="{Binding Account.AccountStatus}" TextWrapping="Wrap"
+                                                       IsVisible="{Binding Account.NeedsReauthentication}"
+                                                       Foreground="{DynamicResource PawlyWarningBrush}" />
+                                            <StackPanel Spacing="5">
+                                                <TextBlock Text="{DynamicResource Loc.Account.Username}" FontWeight="SemiBold" />
+                                                <TextBox Text="{Binding Account.Username}"
+                                                         AutomationProperties.Name="{DynamicResource Loc.Account.Username}"
+                                                         IsEnabled="{Binding !Account.IsBusy}" />
+                                                <TextBlock Text="{Binding Account.UsernameError}" IsVisible="{Binding Account.HasUsernameError}"
+                                                           FontSize="11.5" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                                           Foreground="{DynamicResource PawlyDangerBrush}" />
+                                            </StackPanel>
+                                            <StackPanel Spacing="5">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Text="{DynamicResource Loc.Account.Password}" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                                    <CheckBox Grid.Column="1" Content="{DynamicResource Loc.Account.ShowPassword}" FontSize="12"
+                                                              MinHeight="22" IsChecked="{Binding Account.IsPasswordVisible}" IsEnabled="{Binding !Account.IsBusy}" />
+                                                </Grid>
+                                                <TextBox x:Name="AccountPasswordBox" Text="{Binding Account.Password}" PasswordChar="•"
+                                                         IsUndoEnabled="False" RevealPassword="{Binding Account.IsPasswordVisible}"
+                                                         AutomationProperties.Name="{DynamicResource Loc.Account.Password}"
+                                                         IsEnabled="{Binding !Account.IsBusy}">
+                                                    <TextBox.KeyBindings>
+                                                        <KeyBinding Gesture="Enter" Command="{Binding Account.SubmitCredentialsCommand}" />
+                                                    </TextBox.KeyBindings>
+                                                </TextBox>
+                                                <TextBlock Text="{Binding Account.PasswordError}" IsVisible="{Binding Account.HasPasswordError}"
+                                                           FontSize="11.5" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
+                                                           Foreground="{DynamicResource PawlyDangerBrush}" />
+                                            </StackPanel>
+                                            <WrapPanel ItemSpacing="3" LineSpacing="2" IsEnabled="{Binding !Account.IsOffline}">
+                                                <TextBlock Text="{DynamicResource Loc.Account.LegalNotice}" FontSize="12" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                                                <HyperlinkButton Padding="0" MinHeight="22" FontSize="12" Content="{DynamicResource Loc.Account.Terms}"
+                                                                 Command="{Binding Account.OpenLegalPageCommand}" CommandParameter="terms" />
+                                                <TextBlock Text="{DynamicResource Loc.Account.And}" FontSize="12" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource PawlyTextSecondary}" />
+                                                <HyperlinkButton Padding="0" MinHeight="22" FontSize="12" Content="{DynamicResource Loc.Account.PrivacyPolicy}"
+                                                                 Command="{Binding Account.OpenLegalPageCommand}" CommandParameter="privacy" />
+                                            </WrapPanel>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                                <Button Classes="pawly-primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{DynamicResource Loc.Account.SignIn}"
+                                                        IsEnabled="{Binding Account.CanSubmitCredentials}"
+                                                        Command="{Binding Account.SubmitCredentialsCommand}" />
+                                                <Button x:Name="AccountCreateButton" Grid.Column="1" MinWidth="88" HorizontalContentAlignment="Center" Classes="pawly-ghost"
+                                                        Content="{DynamicResource Loc.Account.Register}"
+                                                        IsVisible="{Binding Account.CanOpenRegistration}"
+                                                        IsEnabled="{Binding !Account.IsBusy}" ToolTip.Tip="{DynamicResource Loc.Account.RegisterInBrowser}"
+                                                        Command="{Binding Account.OpenRegistrationPageCommand}" />
+                                            </Grid>
                                         </StackPanel>
-                                        <StackPanel Spacing="5">
-                                            <TextBlock Text="{DynamicResource Loc.Account.Password}" FontWeight="SemiBold" />
-                                            <TextBox x:Name="AccountPasswordBox" Text="{Binding Account.Password}" PasswordChar="•"
-                                                     IsUndoEnabled="False" RevealPassword="{Binding Account.IsPasswordVisible}"
-                                                     AutomationProperties.Name="{DynamicResource Loc.Account.Password}"
-                                                     IsEnabled="{Binding !Account.IsBusy}">
-                                                <TextBox.KeyBindings>
-                                                    <KeyBinding Gesture="Enter" Command="{Binding Account.SubmitCredentialsCommand}" />
-                                                </TextBox.KeyBindings>
-                                            </TextBox>
-                                            <TextBlock Text="{Binding Account.PasswordError}" IsVisible="{Binding Account.HasPasswordError}"
-                                                       FontSize="11.5" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"
-                                                       Foreground="{DynamicResource PawlyDangerBrush}" />
-                                            <CheckBox Content="{DynamicResource Loc.Account.ShowPassword}"
-                                                      IsChecked="{Binding Account.IsPasswordVisible}" IsEnabled="{Binding !Account.IsBusy}" />
-                                        </StackPanel>
-                                        <TextBlock Text="{DynamicResource Loc.Account.LegalNotice}" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource PawlyTextSecondary}" />
-                                        <WrapPanel ItemSpacing="8" LineSpacing="4" IsEnabled="{Binding !Account.IsOffline}">
-                                            <Button Classes="pawly-ghost" Content="{DynamicResource Loc.Account.Terms}"
-                                                    Command="{Binding Account.OpenLegalPageCommand}" CommandParameter="terms" />
-                                            <Button Classes="pawly-ghost" Content="{DynamicResource Loc.Account.PrivacyPolicy}"
-                                                    Command="{Binding Account.OpenLegalPageCommand}" CommandParameter="privacy" />
-                                        </WrapPanel>
-                                        <WrapPanel ItemSpacing="8" LineSpacing="8">
-                                            <Button Classes="pawly-primary" Content="{DynamicResource Loc.Account.SignIn}"
-                                                    IsEnabled="{Binding Account.CanSubmitCredentials}"
-                                                    Command="{Binding Account.SubmitCredentialsCommand}" />
-                                            <Button x:Name="AccountCreateButton" Classes="pawly-ghost"
-                                                    Content="{DynamicResource Loc.Account.Register}"
-                                                    IsVisible="{Binding Account.CanOpenRegistration}"
-                                                    IsEnabled="{Binding !Account.IsBusy}" ToolTip.Tip="{DynamicResource Loc.Account.RegisterInBrowser}"
-                                                    Command="{Binding Account.OpenRegistrationPageCommand}" />
-                                        </WrapPanel>
-                                    </StackPanel>
+                                    </Grid>
 
                                     <StackPanel Spacing="12" IsVisible="{Binding Account.HasProfile}">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">

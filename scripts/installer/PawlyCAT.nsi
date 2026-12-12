@@ -185,7 +185,12 @@ installFiles:
         SetOutPath "$PLUGINSDIR"
         File "/oname=pawlycat-incoming-baseline.json" "${SIGNED_BASELINE}"
         !insertmacro UsePrivateRuntime
-        ExecWait '"$INSTDIR\.pawlycat-update\runner\PawlyCAT.Updater.exe" --check-baseline "$INSTDIR" "$PLUGINSDIR\pawlycat-incoming-baseline.json"' $0
+        ; Check the existing installation with the incoming updater, including its process-exit fix.
+        File "${PAYLOAD_ROOT}\app\PawlyCAT.Updater.exe"
+        File "${PAYLOAD_ROOT}\app\PawlyCAT.Updater.dll"
+        File "${PAYLOAD_ROOT}\app\PawlyCAT.Updater.deps.json"
+        File "${PAYLOAD_ROOT}\app\PawlyCAT.Updater.runtimeconfig.json"
+        ExecWait '"$PLUGINSDIR\PawlyCAT.Updater.exe" --check-baseline "$INSTDIR" "$PLUGINSDIR\pawlycat-incoming-baseline.json"' $0
         ${If} $0 != 0
             Goto managedFailure
         ${EndIf}

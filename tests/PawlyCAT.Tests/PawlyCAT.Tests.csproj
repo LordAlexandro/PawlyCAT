@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\..\src\PawlyCAT.Updater\WindowsUpdateProcess.cs" Link="Updates\WindowsUpdateProcess.cs" />
   </ItemGroup>
 
   <ItemGroup>

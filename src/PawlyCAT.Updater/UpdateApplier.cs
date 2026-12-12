@@ -225,7 +225,7 @@ public sealed class UpdateApplier(UpdateInstallation installation, string rootKe
         if (UpdateInstallation.Read<UpdateWatermark>(installation.Highest) is { } watermark)
             ValidateWatermark(candidateBundle, next, watermark);
         UpdateProtocol.CheckInstalledSequence(next, ManifestDigest(candidateBundle), previous, ManifestDigest(previousBundle));
-        if (!UpdateProtocol.HasCompatibleRuntime(previous, next) || next.MinUpdaterVersion > UpdateProtocol.UpdaterVersion)
+        if (next.InstallerOnly || !UpdateProtocol.HasCompatibleRuntime(previous, next) || next.MinUpdaterVersion > UpdateProtocol.UpdaterVersion)
             throw new InvalidDataException("The update is incompatible or attempts to roll back the installation.");
         var before = previous.Files.ToDictionary(item => item.Path, StringComparer.OrdinalIgnoreCase);
         var after = next.Files.ToDictionary(item => item.Path, StringComparer.OrdinalIgnoreCase);
@@ -452,14 +452,7 @@ public sealed class UpdateApplier(UpdateInstallation installation, string rootKe
         {
             using (process)
             {
-                try
-                {
-                    var file = process.MainModule?.FileName;
-                    if ((string.Equals(file, app, StringComparison.OrdinalIgnoreCase) ||
-                         string.Equals(file, cli, StringComparison.OrdinalIgnoreCase)) && !process.WaitForExit(1000))
-                        throw new IOException("Another PawlyCAT process is using the installation.");
-                }
-                catch (InvalidOperationException) when (process.HasExited) { }
+                WindowsUpdateProcess.WaitIfUsingInstallation(process.Id, app, cli);
             }
         }
     }
@@ -487,7 +480,10 @@ public sealed class UpdateApplier(UpdateInstallation installation, string rootKe
         var keys = UpdateProtocol.Verify<UpdateKeyDirectory>(bundle.Keys, rootKey, out var keyHash);
         UpdateProtocol.CheckSequence(keys.Sequence, keyHash, watermark.KeySequence, watermark.KeyDigest);
         if (allowOfflineBaseline && manifest.Installer is null && manifest.ReleaseSequence == watermark.ReleaseSequence &&
-            UpdateProtocol.BaselineDigest(manifest) == watermark.BaselineDigest)
+            (UpdateProtocol.BaselineDigest(manifest) == watermark.BaselineDigest ||
+             // Older clients recorded the signed baseline before InstallerOnly was a known field.
+             (manifest.InstallerOnly && manifest.MinUpdaterVersion == 3 &&
+              UpdateProtocol.BaselineDigest(manifest with { InstallerOnly = false }) == watermark.BaselineDigest)))
             return;
         UpdateProtocol.CheckSequence(manifest.ReleaseSequence, ManifestDigest(bundle), watermark.ReleaseSequence, watermark.ReleaseDigest);
     }

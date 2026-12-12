@@ -26,12 +26,22 @@ try
         FeedPublisher.AuthorizePublisher(args[1], args[2], args[3], long.Parse(args[4]), args.ElementAtOrDefault(5));
         return 0;
     }
+    if (args is ["--publish-macos-installer", var image, var folder, var rootFile, var keysFilePath,
+        var publisher, var rid, var version, var revision, var sequence, var target, var notice, var floor])
+    {
+        FeedPublisher.PublishMac(image, folder, rootFile, keysFilePath, publisher,
+            new MacUpdateBuild(version, rid, int.Parse(revision, System.Globalization.CultureInfo.InvariantCulture),
+                long.Parse(sequence, System.Globalization.CultureInfo.InvariantCulture)), target, [], File.ReadAllText(notice), floor == "-" ? null : floor);
+        return 0;
+    }
     if (args is ["--publish-macos-feed", var macImage, var macOutput, var macRoot, var macKeys,
         var macPublisher, var macRuntime, var macVersion, var macRevision, var macSequence, var targetApp, .. var bases])
     {
+        var minimumMac = bases is ["--minimum-supported-version", _, ..] ? bases[1] : null;
+        if (minimumMac is not null) bases = bases[2..];
         FeedPublisher.PublishMac(macImage, macOutput, macRoot, macKeys, macPublisher,
             new MacUpdateBuild(macVersion, macRuntime, int.Parse(macRevision, System.Globalization.CultureInfo.InvariantCulture),
-                long.Parse(macSequence, System.Globalization.CultureInfo.InvariantCulture)), targetApp, bases);
+                long.Parse(macSequence, System.Globalization.CultureInfo.InvariantCulture)), targetApp, bases, minimumVersion: minimumMac);
         return 0;
     }
     if (args.Length >= 7 && args[0] == "--publish-feed")
@@ -40,12 +50,16 @@ try
         string? notes = null;
         string? signedKeys = null;
         string? minimumSupportedVersion = null;
+        var installerOnly = false;
         for (var i = 7; i < args.Length; i += 2)
         {
             if (i + 1 == args.Length)
                 throw new ArgumentException($"Missing value for {args[i]}.");
             switch (args[i])
             {
+                case "--delivery" when args[i + 1] is "full" or "delta":
+                    installerOnly = args[i + 1] == "full";
+                    break;
                 case "--installer" when installer is null:
                     installer = args[i + 1];
                     break;
@@ -63,7 +77,7 @@ try
             }
         }
         FeedPublisher.Publish(args[1], args[2], args[3], args[4], long.Parse(args[5]), long.Parse(args[6]),
-            installer, notes, signedKeys, minimumSupportedVersion);
+            installer, notes, signedKeys, minimumSupportedVersion, installerOnly);
         return 0;
     }
     if (args.Length >= 4 && args[0] == "--verify-feed")
@@ -83,7 +97,7 @@ try
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
         {
             keyDirectory.Sequence, keysDigest, publisherId = manifest.KeyId, activePublisherId = keyDirectory.Keys[0].Id,
-            verified.ReleaseSequence, verified.Version, verified.RuntimeVersion, verified.RuntimeFiles, verified.MinUpdaterVersion, releaseDigest, verified.Files, verified.Installer
+            verified.ReleaseSequence, verified.Version, verified.RuntimeVersion, verified.RuntimeFiles, verified.MinUpdaterVersion, verified.InstallerOnly, verified.MinimumSupportedVersion, releaseDigest, verified.Files, verified.Installer
         }, UpdateProtocol.Json));
         return 0;
     }

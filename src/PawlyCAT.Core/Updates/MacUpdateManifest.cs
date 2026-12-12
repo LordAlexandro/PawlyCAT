@@ -8,7 +8,11 @@ public sealed record MacUpdateManifest(
     int SchemaVersion, long ReleaseSequence, string Version, int Revision, DateTimeOffset PublishedAt,
     DateTimeOffset ExpiresAt, string RuntimeId, string? ReleaseNotes, UpdateInstaller Installer,
     [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    MacDelta[]? Deltas = null)
+    MacDelta[]? Deltas = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool InstallerOnly = false,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? MinimumSupportedVersion = null)
 {
     public MacUpdateBuild ToBuild() => new(Version, RuntimeId, Revision, ReleaseSequence);
 }
@@ -40,6 +44,9 @@ public static class MacUpdateProtocol
             image.Size is <= 0 or > MaxInstallerBytes)
             throw new InvalidDataException("The macOS update manifest is invalid, incompatible, or expired.");
 
+        UpdateProtocol.ValidateMinimumVersion(manifest.Version, manifest.MinimumSupportedVersion);
+        if (manifest.InstallerOnly && (manifest.Deltas is not null || string.IsNullOrWhiteSpace(manifest.ReleaseNotes)))
+            throw new InvalidDataException("An installer-only release requires a notice and no deltas.");
         if (manifest.Deltas is { } deltas)
         {
             var seen = new HashSet<long>();

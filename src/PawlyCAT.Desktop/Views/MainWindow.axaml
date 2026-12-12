@@ -604,6 +604,8 @@
                                    TextWrapping="Wrap"
                                    Foreground="{DynamicResource PawlyTextPrimary}" />
 
+                        <TextBlock Text="{Binding Settings.Updates.ReleaseNotes}" IsVisible="{Binding Settings.Updates.HasReleaseNotes}"
+                                   TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource PawlyTextSecondary}" />
                         <TextBlock Text="{Binding Settings.Updates.StatusText}"
                                    FontSize="12.5"
                                    TextWrapping="Wrap"

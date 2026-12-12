@@ -310,4 +310,24 @@ public sealed class UpdateServiceTests
             _directory.Delete(recursive: true);
         }
     }
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PublisherSelectsInstallerIndependentlyOfMinimumVersion(bool required)
+    {
+        await using var feed = await TestFeed.StartAsync();
+        var release = feed.Next with
+        {
+            InstallerOnly = true,
+            Installer = new("installers/2/PawlyCAT.exe", new string('a', 64), 123),
+            MinimumSupportedVersion = required ? feed.Next.Version : null
+        };
+        feed.Publish(release, feed.RotatedKeys, feed.NewPublisher);
+        var result = await feed.Client.CheckAsync(default);
+        Assert.Equal(UpdateStatus.FullInstaller, result.Status);
+        Assert.Equal(required, result.IsRequired);
+        Assert.NotNull(result.Installer);
+        Assert.Equal(0, result.DownloadBytes);
+    }
+
 }

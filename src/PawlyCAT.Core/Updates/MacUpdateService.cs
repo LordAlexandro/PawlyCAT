@@ -108,15 +108,21 @@ public sealed class MacUpdateService : IDesktopUpdateService
         if (!available)
             return new(UpdateStatus.UpToDate, _installed.Version);
 
+        var required = manifest.MinimumSupportedVersion is { } minimum &&
+            UpdateProtocol.CompareDisplayVersions(_installed.Version, minimum) < 0;
+        if (manifest.InstallerOnly)
+            return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes,
+                new Uri(_feed!, manifest.Installer.Path), IsRequired: required);
+
         var patch = MacUpdateProtocol.SelectPatch(manifest, _installed);
         if (patch is null)
             return new(UpdateStatus.SourceUnavailable);
         if (!File.Exists(HelperPath))
             return new(UpdateStatus.FullInstaller, manifest.Version, manifest.ReleaseNotes,
-                new Uri(_feed!, manifest.Installer.Path));
+                new Uri(_feed!, manifest.Installer.Path), IsRequired: required);
 
         var result = new UpdateCheck(UpdateStatus.Available, manifest.Version, manifest.ReleaseNotes,
-            new Uri(_feed!, patch.Path), patch.Size);
+            new Uri(_feed!, patch.Path), patch.Size, IsRequired: required);
         _candidate = new(result, manifest, patch, watermark, expiresAt);
         return result;
     }

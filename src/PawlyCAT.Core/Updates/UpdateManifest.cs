@@ -16,7 +16,8 @@ public sealed record UpdateManifest(
     DateTimeOffset ExpiresAt, string RuntimeId, string RuntimeVersion, int MinUpdaterVersion,
     string? ReleaseNotes, UpdateInstaller? Installer, IReadOnlyList<UpdateFile> Files,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<UpdateRuntimeFile>? RuntimeFiles = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MinimumSupportedVersion = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MinimumSupportedVersion = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool InstallerOnly = false);
 public sealed record AppVersionInfo(string Version, string RuntimeVersion, string RuntimeId);
 
 public static class UpdateConfiguration
@@ -42,7 +43,8 @@ public static class UpdateConfiguration
 public static class UpdateProtocol
 {
     public const int Version = 1;
-    public const int UpdaterVersion = 2;
+    // Version 3 checks process images without enumerating modules during shutdown.
+    public const int UpdaterVersion = 3;
     public const int MaxMetadataBytes = 2 * 1024 * 1024;
     public const string Platform = "win-x64";
     public static JsonSerializerOptions Json { get; } = new(JsonSerializerDefaults.Web);

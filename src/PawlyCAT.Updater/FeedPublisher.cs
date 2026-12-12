@@ -77,7 +77,7 @@ internal static class FeedPublisher
 
     public static void Publish(string releaseRoot, string outputRoot, string rootPath, string releaseKeyPath,
         long releaseSequence, long keySequence, string? installerPath, string? releaseNotes, string? signedKeysPath,
-        string? minimumSupportedVersion)
+        string? minimumSupportedVersion, bool installerOnly)
     {
         if (releaseSequence <= 0 || keySequence <= 0)
             throw new ArgumentOutOfRangeException(nameof(releaseSequence), "Update sequences must be positive.");
@@ -170,7 +170,7 @@ internal static class FeedPublisher
         var manifestPath = Path.Combine(outputRoot, "manifest.json");
         var manifest = new UpdateManifest(UpdateProtocol.Version, releaseSequence, version.Version, now, now.AddDays(30),
             version.RuntimeId, version.RuntimeVersion, UpdateProtocol.UpdaterVersion, releaseNotes, null, records, runtimeFiles,
-            minimumSupportedVersion);
+            minimumSupportedVersion, installerOnly);
         var completingBaseline = false;
         UpdateManifest? previous = null;
         if (UpdateInstallation.Read<SignedUpdate>(manifestPath) is { } prior)
@@ -178,10 +178,11 @@ internal static class FeedPublisher
             var priorKeys = previousKeys ?? signedKeys;
             previous = UpdateProtocol.VerifyManifest(priorKeys, prior, rootSpki, now, out _, out _, out _, requireFresh: false);
             if (!UpdateProtocol.HasCompatibleRuntime(previous, manifest) ||
-                previous.RuntimeFiles is null || previous.MinUpdaterVersion < manifest.MinUpdaterVersion)
+                previous.RuntimeFiles is null ||
+                (previous.MinUpdaterVersion < manifest.MinUpdaterVersion && !installerOnly))
                 throw new InvalidDataException("The previous Windows release cannot apply this delta.");
             if (previous.ReleaseSequence == releaseSequence && previous.Installer is null && installerPath is not null &&
-                prior.KeyId == keyId && priorKeys == signedKeys && previous.Version == manifest.Version &&
+                prior.KeyId == keyId && priorKeys == signedKeys && previous.Version == manifest.Version && previous.InstallerOnly == manifest.InstallerOnly &&
                 previous.RuntimeVersion == manifest.RuntimeVersion && previous.Files.SequenceEqual(records) &&
                 previous.RuntimeFiles is not null && previous.RuntimeFiles.SequenceEqual(runtimeFiles) &&
                 (minimumSupportedVersion is null || previous.MinimumSupportedVersion == minimumSupportedVersion) &&
@@ -214,7 +215,7 @@ internal static class FeedPublisher
     }
 
     public static void PublishMac(string imagePath, string outputRoot, string rootPath, string signedKeysPath,
-        string releaseKeyPath, MacUpdateBuild build, string targetApp, string[] baselines)
+        string releaseKeyPath, MacUpdateBuild build, string targetApp, string[] baselines, string? installerNotice = null, string? minimumVersion = null)
     {
         var image = new FileInfo(imagePath);
         if (!MacUpdateProtocol.IsValidBuild(build) || !image.Exists || image.Extension != ".dmg")
@@ -247,7 +248,8 @@ internal static class FeedPublisher
                 throw new InvalidDataException("Advance both the build and sequence to replace an existing macOS feed.");
         }
 
-        if (previousBuild is null || baselines.Length is 0 or > 128 ||
+        var installerOnly = !string.IsNullOrWhiteSpace(installerNotice);
+        if (previousBuild is null || (installerOnly ? baselines.Length != 0 : baselines.Length is 0 or > 128) ||
             UpdateInstallation.Read<MacUpdateBuild>(Path.Combine(targetApp, MacUpdateProtocol.BuildResource)) != build)
             throw new InvalidDataException("Supply the previous signed feed, signed target app and installed baselines.");
         var deltas = new List<MacDelta>();
@@ -285,13 +287,13 @@ internal static class FeedPublisher
             }
             finally { scratch.Delete(recursive: true); }
         }
-        if (!deltas.Any(d => d.From == previousBuild))
+        if (!installerOnly && !deltas.Any(d => d.From == previousBuild))
             throw new InvalidDataException("The previous signed release needs a matching delta.");
         var name = $"PawlyCAT-{UpdateProtocol.FormatDisplayVersion(build.Version)}-{build.RuntimeId}-rev{build.Revision}-seq{build.ReleaseSequence}.dmg";
         var installer = new UpdateInstaller($"installers/{name}", UpdateInstallation.Hash(image.FullName), image.Length);
         var expiresAt = now.AddDays(30) < keys.ExpiresAt ? now.AddDays(30) : keys.ExpiresAt;
         var manifest = new MacUpdateManifest(UpdateProtocol.Version, build.ReleaseSequence, build.Version, build.Revision,
-            now, expiresAt, build.RuntimeId, null, installer, deltas.ToArray());
+            now, expiresAt, build.RuntimeId, installerNotice, installer, installerOnly ? null : deltas.ToArray(), installerOnly, minimumVersion);
         var signed = UpdateProtocol.Sign(manifest, publisherKey.Id, publisher);
         _ = MacUpdateProtocol.VerifyManifest(signedKeys, signed, root, build.RuntimeId, now, out _, out _);
 

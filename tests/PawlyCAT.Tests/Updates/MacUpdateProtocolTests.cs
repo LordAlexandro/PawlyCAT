@@ -87,4 +87,15 @@ public sealed class MacUpdateProtocolTests
         var signedManifest = UpdateProtocol.Sign(manifest, releaseKey.Id, publisher);
         return MacUpdateProtocol.VerifyManifest(keys, signedManifest, rootKey, runtimeId, Now, out _, out _);
     }
+    [Fact]
+    public void InstallerOnlyRequiresANoticeAndCannotOfferADelta()
+    {
+        var full = Release with { InstallerOnly = true, ReleaseNotes = "Repair", MinimumSupportedVersion = Release.Version };
+        Assert.True(Verify(full, Release.RuntimeId).InstallerOnly);
+        Assert.Null(Verify(full with { MinimumSupportedVersion = null }, Release.RuntimeId).MinimumSupportedVersion);
+        Assert.Throws<InvalidDataException>(() => Verify(full with { ReleaseNotes = null }, Release.RuntimeId));
+        Assert.Throws<InvalidDataException>(() => Verify(full with { Deltas = [] }, Release.RuntimeId));
+        Assert.Throws<InvalidDataException>(() => Verify(full with { MinimumSupportedVersion = "9.0.0" }, Release.RuntimeId));
+    }
+
 }
