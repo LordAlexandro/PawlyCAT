@@ -187,10 +187,6 @@
                                             <Button Classes="pawly-ghost" Content="{DynamicResource Loc.Account.PrivacyPolicy}"
                                                     Command="{Binding Account.OpenLegalPageCommand}" CommandParameter="privacy" />
                                         </WrapPanel>
-                                        <CheckBox x:Name="AccountOverseasConsent" HorizontalAlignment="Stretch"
-                                                  IsChecked="{Binding Account.AcceptedOverseasProcessing, Mode=TwoWay}" IsEnabled="{Binding !Account.IsBusy}">
-                                            <TextBlock Text="{DynamicResource Loc.Account.OverseasConsent}" TextWrapping="Wrap" />
-                                        </CheckBox>
                                         <WrapPanel ItemSpacing="8" LineSpacing="8">
                                             <Button Classes="pawly-primary" Content="{DynamicResource Loc.Account.SignIn}"
                                                     IsEnabled="{Binding Account.CanSubmitCredentials}"

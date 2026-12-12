@@ -1116,8 +1116,7 @@
   "Loc.Account.EmailBound": "邮箱已验证并绑定。",
   "Loc.Account.Terms": "服务条款",
   "Loc.Account.PrivacyPolicy": "隐私政策",
-  "Loc.Account.LegalNotice": "登录即表示你同意以下条款和政策。登录后项目资料会自动同步，云文档默认明文存储。你也可以不登录，继续在本地工作。",
-  "Loc.Account.OverseasConsent": "我同意账号及云服务数据的跨境处理。",
+  "Loc.Account.LegalNotice": "登录即视为您同意以下条款和政策。",
   "Loc.Account.LegalChanged": "协议版本已更新，请更新客户端并重新阅读。",
   "Loc.Update.Category": "更新",
   "Loc.Update.CurrentVersion": "当前版本 {0}",
@@ -1154,6 +1153,7 @@
   "Loc.Update.RequiredTitle": "需要更新 PawlyCAT",
   "Loc.Update.RequiredBody": "请更新到 {0} 以继续使用账号和云服务。你也可以切换到离线模式继续本地工作。",
   "Loc.Update.EnterOfflineMode": "切换到离线模式",
+  "Loc.Update.MacSourceUnavailable": "当前版本暂无可用的差量更新，请稍后再试。",
   "Loc.Data.Title": "数据与隐私",
   "Loc.Data.Description": "管理本地项目、翻译记忆、术语库和设置，或查看可手动提交的诊断报告。",
   "Loc.Data.Close": "取消",
@@ -1275,6 +1275,5 @@
   "Loc.CloudDocs.ConflictChanged": "云端文档已在其他设备变更，正在刷新。",
   "Loc.CloudDocs.LoadCloudListFailed": "加载云端文档失败，当前仅显示本地文档。",
   "Loc.CloudDocs.ReplaceUnavailable": "云端文档暂不支持批量替换。",
-  "Loc.CloudDocs.DeleteCloudDocBodyFormat": "确定从云端删除「{0}」？此操作不可撤销。",
-  "Loc.Update.MacSourceUnavailable": "当前版本暂无可用的差量更新，请稍后再试。"
+  "Loc.CloudDocs.DeleteCloudDocBodyFormat": "确定从云端删除「{0}」？此操作不可撤销。"
 }

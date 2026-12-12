@@ -59,10 +59,6 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
         nameof(CanSaveMaxDocumentLimit), nameof(CanEditProfile))]
     private bool _isBusy;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSubmitCredentials))]
-    private bool _acceptedOverseasProcessing;
-
     [RelayCommand]
     private void OpenLegalPage(string page)
     {
@@ -104,7 +100,7 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
     public bool HasFeedbackError { get; private set; }
     public bool ShowBusyStatus => IsBusy && _busyKey is not null;
     public string? BusyStatus => _busyKey is null ? null : Loc.T(_busyKey);
-    public bool CanSubmitCredentials => AcceptedOverseasProcessing && IsAvailable && !ClientNetworkAccess.IsAccountBlocked && NeedsSignIn && !IsBusy;
+    public bool CanSubmitCredentials => IsAvailable && !ClientNetworkAccess.IsAccountBlocked && NeedsSignIn && !IsBusy;
     public bool HasUsernameError => _validateInput && UsernameErrorKey is not null;
     public bool HasPasswordError => _validateInput && PasswordErrorKey is not null;
     public string? UsernameError => HasUsernameError ? Loc.T(UsernameErrorKey!) : null;
@@ -235,7 +231,6 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
 
     internal void LeaveAccountPanel()
     {
-        AcceptedOverseasProcessing = false;
         ClearPassword();
         ClearEmailBindingInput();
         CloseProfileEditor();
@@ -380,7 +375,6 @@ public sealed partial class AccountViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsOnline));
         OnPropertyChanged(nameof(NeedsReauthentication));
         OnPropertyChanged(nameof(CanSignOut));
-        AcceptedOverseasProcessing = false;
         if (snapshot.Profile is not null)
             ClearPassword();
         OnPropertyChanged(nameof(ProfileId));

@@ -72,7 +72,6 @@ public sealed partial class AccountApiClient : IDisposable
     private static void AddConsent(HttpRequestMessage request)
     {
         request.Headers.Add("X-PawlyCAT-Legal-Version", AccountService.CurrentLegalVersion);
-        request.Headers.Add("X-PawlyCAT-Overseas-Consent", "yes");
     }
 
     internal Task<TokenResponse> RefreshAsync(string refreshToken, CancellationToken ct) =>

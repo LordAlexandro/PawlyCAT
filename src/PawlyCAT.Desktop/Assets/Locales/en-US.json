@@ -1116,8 +1116,7 @@
   "Loc.Account.EmailBound": "Your email is verified and linked.",
   "Loc.Account.Terms": "Terms of Service",
   "Loc.Account.PrivacyPolicy": "Privacy Policy",
-  "Loc.Account.LegalNotice": "By signing in you agree to the terms and policy below. Project details sync automatically. Cloud documents are unencrypted by default. You can work locally without signing in.",
-  "Loc.Account.OverseasConsent": "I consent to cross-border processing of my account and cloud data.",
+  "Loc.Account.LegalNotice": "By signing in, you agree to the terms and policy below.",
   "Loc.Account.LegalChanged": "The terms have changed. Update the app to review them.",
   "Loc.Update.Category": "Updates",
   "Loc.Update.CurrentVersion": "Current version {0}",
@@ -1154,6 +1153,7 @@
   "Loc.Update.RequiredTitle": "PawlyCAT update required",
   "Loc.Update.RequiredBody": "Update to {0} to keep using accounts and cloud services. You can switch to offline mode to continue working locally.",
   "Loc.Update.EnterOfflineMode": "Switch to offline mode",
+  "Loc.Update.MacSourceUnavailable": "No delta update is available for this build. Try again later.",
   "Loc.Data.Title": "Data and privacy",
   "Loc.Data.Description": "Manage local projects, translation memories, termbases, and settings, or review a diagnostic report for manual submission.",
   "Loc.Data.Close": "Cancel",
@@ -1275,6 +1275,5 @@
   "Loc.CloudDocs.ConflictChanged": "Cloud document changed on another device. Refreshing.",
   "Loc.CloudDocs.LoadCloudListFailed": "Failed to load cloud documents; showing local documents.",
   "Loc.CloudDocs.ReplaceUnavailable": "Batch replace is not available for cloud documents.",
-  "Loc.CloudDocs.DeleteCloudDocBodyFormat": "Delete \"{0}\" from the cloud? This cannot be undone.",
-  "Loc.Update.MacSourceUnavailable": "No delta update is available for this build. Try again later."
+  "Loc.CloudDocs.DeleteCloudDocBodyFormat": "Delete \"{0}\" from the cloud? This cannot be undone."
 }

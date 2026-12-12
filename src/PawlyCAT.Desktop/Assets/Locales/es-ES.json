@@ -1116,8 +1116,7 @@
   "Loc.Account.EmailBound": "Tu correo está verificado y vinculado.",
   "Loc.Account.Terms": "Términos de servicio",
   "Loc.Account.PrivacyPolicy": "Política de privacidad",
-  "Loc.Account.LegalNotice": "Al iniciar sesión aceptas los términos y la política. Los proyectos se sincronizan automáticamente y los documentos en la nube se guardan sin cifrar por defecto. Puedes trabajar en local sin iniciar sesión.",
-  "Loc.Account.OverseasConsent": "Acepto el tratamiento transfronterizo de mis datos de cuenta y de la nube.",
+  "Loc.Account.LegalNotice": "Al iniciar sesión, aceptas los siguientes términos y la política de privacidad.",
   "Loc.Account.LegalChanged": "Los términos han cambiado. Actualiza la aplicación para revisarlos.",
   "Loc.Update.Category": "Actualizaciones",
   "Loc.Update.CurrentVersion": "Versión actual {0}",
@@ -1154,6 +1153,7 @@
   "Loc.Update.RequiredTitle": "Actualización de PawlyCAT obligatoria",
   "Loc.Update.RequiredBody": "Actualiza a {0} para seguir usando las cuentas y los servicios en la nube. Puedes pasar al modo sin conexión para seguir trabajando en local.",
   "Loc.Update.EnterOfflineMode": "Pasar al modo sin conexión",
+  "Loc.Update.MacSourceUnavailable": "No hay una actualización diferencial para esta versión. Inténtalo más tarde.",
   "Loc.Data.Title": "Datos y privacidad",
   "Loc.Data.Description": "Administra proyectos locales, memorias de traducción, bases terminológicas y ajustes, o revisa un informe de diagnóstico para enviarlo manualmente.",
   "Loc.Data.Close": "Cancelar",
@@ -1275,6 +1275,5 @@
   "Loc.CloudDocs.ConflictChanged": "El documento cambió en otro dispositivo. Actualizando.",
   "Loc.CloudDocs.LoadCloudListFailed": "Error al cargar documentos en la nube; mostrando locales.",
   "Loc.CloudDocs.ReplaceUnavailable": "El reemplazo masivo no está disponible en documentos en la nube.",
-  "Loc.CloudDocs.DeleteCloudDocBodyFormat": "¿Eliminar \"{0}\" de la nube? Esta acción no se puede deshacer.",
-  "Loc.Update.MacSourceUnavailable": "No hay una actualización diferencial para esta versión. Inténtalo más tarde."
+  "Loc.CloudDocs.DeleteCloudDocBodyFormat": "¿Eliminar \"{0}\" de la nube? Esta acción no se puede deshacer."
 }
